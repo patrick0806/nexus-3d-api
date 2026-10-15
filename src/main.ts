@@ -8,6 +8,7 @@ import { StandardSchemaValidationPipe, VersioningType } from '@nestjs/common';
 import { ValidationException } from '@shared/exceptions';
 import { ValidationExceptionFilter } from '@shared/filters/validationException.filter';
 import { HttpExceptionFilter } from '@shared/filters';
+import { EnviromentStage } from '@shared/interfaces';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
@@ -22,6 +23,14 @@ async function bootstrap() {
     new ValidationExceptionFilter(),
     new HttpExceptionFilter(),
   );
+
+  app.useSecurityHeaders()
+  app.enableCsrfProtection()
+  app.enableCors({
+    origin: process.env.NODE_ENV === EnviromentStage.PRODUCTION ? 'https://prod-url.com' : '*',
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  });
+
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap();
