@@ -1,0 +1,37 @@
+import z from "zod";
+
+export enum EnviromentStage {
+    DEVELOPMENT = 'dev',
+    PRODUCTION = 'prod',
+    TEST = 'test'
+}
+
+export interface EnviromentVariables {
+    NODE_ENV: EnviromentStage;
+    PORT: number;
+    JWT_SECRET: string;
+    JWT_EXPIRATION: string;
+    REFRESH_TOKEN_EXPIRATION: string;
+    DATABASE_URL: string;
+    DATABASE_HOST: string;
+    DATABASE_PORT: number;
+    DATABASE_USER: string;
+    DATABASE_PASSWORD: string;
+    DATABASE_NAME: string;
+    RESEND_API_KEY: string;
+}
+
+export const EnviromentSchema = z.object({
+    NODE_ENV: z.enum([EnviromentStage.DEVELOPMENT, EnviromentStage.PRODUCTION, EnviromentStage.TEST]),
+    PORT: z.coerce.number().default(3005),
+    JWT_SECRET: z.string().min(6).max(100),
+    JWT_EXPIRATION: z.string().default('15m'),
+    REFRESH_TOKEN_EXPIRATION: z.string().default('7d'),
+    DATABASE_URL: z.string().min(10).max(100),
+    DATABASE_HOST: z.string().min(2).max(100),
+    DATABASE_PORT: z.coerce.number().min(1).max(65535).default(5432),
+    DATABASE_USER: z.string().min(2).max(100),
+    DATABASE_PASSWORD: z.string().min(6).max(100),
+    DATABASE_NAME: z.string().min(2).max(100),
+    RESEND_API_KEY: z.string().min(10).max(100)
+})
