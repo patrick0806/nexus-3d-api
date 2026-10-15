@@ -32,7 +32,8 @@
   },
   "include": [
     "src/**/*.ts",
-    "./tests/architecture.spec.ts"
+    "./tests/architecture.spec.ts",
+    "drizzle.config.ts"
   ],
   "exclude": [
     "node_modules",
