@@ -52,4 +52,8 @@ export class EnvProviderService {
     getPort() {
         return this.port;
     }
+
+    getAppUrl() {
+        return this.configService.get('APP_URL', { infer: true });
+    }
 }

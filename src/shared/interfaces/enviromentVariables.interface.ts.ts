@@ -19,6 +19,7 @@ export interface EnviromentVariables {
     DATABASE_PASSWORD: string;
     DATABASE_NAME: string;
     RESEND_API_KEY: string;
+    APP_URL: string;
 }
 
 export const EnviromentSchema = z.object({
@@ -33,5 +34,6 @@ export const EnviromentSchema = z.object({
     DATABASE_USER: z.string().min(2).max(100),
     DATABASE_PASSWORD: z.string().min(6).max(100),
     DATABASE_NAME: z.string().min(2).max(100),
-    RESEND_API_KEY: z.string().min(10).max(100)
+    RESEND_API_KEY: z.string().min(10).max(100),
+    APP_URL: z.url(),
 })

@@ -2,7 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import {
   FastifyAdapter,
-  NestFastifyApplication,
+  type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { StandardSchemaValidationPipe, VersioningType } from '@nestjs/common';
 import { ValidationException } from '@shared/exceptions';

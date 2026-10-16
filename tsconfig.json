@@ -1,38 +1,33 @@
 {
   "compilerOptions": {
-    "module": "esnext",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
     "declaration": true,
     "removeComments": true,
     "resolveJsonModule": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "allowSyntheticDefaultImports": true,
-    "target": "es2023",
+    "target": "esnext",
     "sourceMap": true,
     "outDir": "./dist",
-    "rootDir": "./src",
+    "paths": {
+      "@config/*": ["./src/config/*"],
+      "@modules/*": ["./src/modules/*"],
+      "@shared/*": ["./src/shared/*"]
+    },
     "incremental": true,
     "skipLibCheck": true,
     "strictNullChecks": false,
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "forceConsistentCasingInFileNames": false,
-    "noFallthroughCasesInSwitch": false,
-    "paths": {
-      "@config/*": [
-        "./src/config/*"
-      ],
-      "@modules/*": [
-        "./src/modules/*"
-      ],
-      "@shared/*": [
-        "./src/shared/*"
-      ]
-    }
+    "noFallthroughCasesInSwitch": false
   },
   "include": [
     "src/**/*.ts",
-    "./tests/architecture.spec.ts",
     "drizzle.config.ts"
   ],
   "exclude": [
