@@ -1,79 +1,102 @@
 
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { UserRole, type User } from '@config/database/schema';
+import { UserRole, users, type NewUser, type User } from '@config/database/schema';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { count, eq, SQL } from 'drizzle-orm';
+import type { PaginatedResponse, PaginationDTO } from '@shared/dtos/pagination.dto';
 
-interface UserRow extends User {
-    passwordHash: string | null;
-}
-
-/**
- * In-memory stand-in for your data layer (Prisma, Drizzle, TypeORM, ...).
- * Only `User` objects leave this class: password hashes stay inside.
- */
 @Injectable()
 export class UsersRepository {
-    private readonly rows = new Map<string, UserRow>();
+    constructor(
+        @InjectDrizzle()
+        private db: NodePgDatabase
+    ) { }
 
-    async create(
-        email: string,
-        { passwordHash = null, emailVerified = false }: { passwordHash?: string | null; emailVerified?: boolean } = {},
-    ): Promise<User> {
-        const row: UserRow = { id: randomUUID(), email: normalize(email), emailVerified, role: UserRole.USER, passwordHash } as any;
-        this.rows.set(row.id, row);
-        return toUser(row);
+    async create(newUser: NewUser): Promise<User> {
+        const [saved] = await this.db.insert(users).values(newUser).returning();
+        return saved
     }
 
     async findById(id: string): Promise<User | null> {
-        const row = this.rows.get(id);
-        return row ? toUser(row) : null;
+        const [user] = await this.db.select().from(users).where(eq(users.id, id));
+        return user;
     }
 
     async findByEmail(email: string): Promise<User | null> {
-        const row = this.findRow(email);
-        return row ? toUser(row) : null;
+        const [user] = await this.db.select().from(users).where(eq(users.email, email));
+        return user;
     }
 
     /** For password sign-in only. */
     async findCredentials(email: string): Promise<{ user: User; passwordHash: string | null } | null> {
-        const row = this.findRow(email);
-        return row ? { user: toUser(row), passwordHash: row.passwordHash } : null;
+        const user = await this.findByEmail(email);
+        return user ? { user, passwordHash: user.password } : null;
+    }
+
+    async update(id: string, data: Partial<User>): Promise<User> {
+        const [row] = await this.db
+            .update(users)
+            .set({ ...data, updatedAt: new Date() })
+            .where(eq(users.id, id))
+            .returning();
+
+        return row;
     }
 
     async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
-        const row = this.rows.get(id);
-        if (row) {
-            row.passwordHash = passwordHash;
-        }
+        await this.db
+            .update(users)
+            .set({ password: passwordHash, updatedAt: new Date() })
+            .where(eq(users.id, id));
     }
 
     async updateEmail(id: string, email: string): Promise<User | null> {
-        const row = this.rows.get(id);
-        if (!row) {
-            return null;
-        }
-        row.email = normalize(email);
-        row.emailVerified = false; // nobody has proven the new address yet
-        return toUser(row);
+        const [user] = await this.db
+            .update(users)
+            .set({ email, emailVerified: false, updatedAt: new Date() })
+            .where(eq(users.id, id))
+            .returning();
+        return user;
     }
 
-    private findRow(email: string) {
-        const normalized = normalize(email);
-        return [...this.rows.values()].find((row) => row.email === normalized);
-    }
+    async list(pagination: PaginationDTO, where?: SQL): Promise<PaginatedResponse<User>> {
+        const { page, pageSize } = pagination;
+        const skip = (page - 1) * pageSize;
+        const [rows, totalRows] = await Promise.all([
+            this.db.select().from(users).where(where).limit(pageSize).offset(skip),
+            this.db.select({ value: count() }).from(users).where(where)
+        ])
 
+        const totalElements = Number(totalRows[0]?.value ?? 0)
+        const totalPages = Math.max(0, Math.ceil(totalElements / pageSize))
+        return {
+            page,
+            pageSize,
+            totalElements,
+            totalPages,
+            content: rows
+        };
+    }
 
     async markEmailVerified(id: string, email: string): Promise<boolean> {
-        const row = this.rows.get(id);
-        if (!row || row.email !== normalize(email)) {
+        const user = await this.findById(id);
+        if (!user || user.email !== normalize(email)) {
+            const [updated] = await this.db.update(users)
+                .set({ emailVerified: false })
+                .where(eq(users.id, id))
+                .returning();
             return false;
         }
-        row.emailVerified = true;
-        return true;
+        const [updated] = await this.db.update(users)
+            .set({ emailVerified: true })
+            .where(eq(users.id, id))
+            .returning();
+        return updated.emailVerified;
     }
 
 }
 
 // As the package passes addresses to handlers: an accent typed as two code points matches the stored one.
 const normalize = (email: string) => email.trim().normalize('NFC').toLowerCase();
-const toUser = ({ id, email, emailVerified, role }: UserRow): User => ({ id, email, emailVerified, role } as any);

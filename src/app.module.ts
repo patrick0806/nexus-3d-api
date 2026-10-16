@@ -14,6 +14,8 @@ import { join } from 'node:path';
 import { RouterModule } from '@nestjs/core';
 import { AuthThrottlerGuard } from '@shared/guards/authThrottle.guard';
 import { DrizzleAuthenticationStore } from '@shared/providers/authentication.store';
+import { CategoryModule } from '@modules/categories/category.module';
+import { RolesGuard } from '@shared/guards/roles.guard';
 
 @Module({
   imports: [
@@ -45,16 +47,19 @@ import { DrizzleAuthenticationStore } from '@shared/providers/authentication.sto
       passwordReset: { url: `${process.env.APP_URL}/reset-password` }
     }),
     AuthModule,
+    CategoryModule,
     UsersModule,
     RouterModule.register([
       { path: 'auth', module: AuthModule },
+      { path: 'categories', module: CategoryModule },
       { path: 'users', module: UsersModule }
     ])
   ],
   controllers: [],
   providers: [
     DrizzleAuthenticationStore,
-    { provide: APP_GUARD, useClass: AuthThrottlerGuard }
+    { provide: APP_GUARD, useClass: AuthThrottlerGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AppModule { }

@@ -31,7 +31,7 @@ export class RolesGuard implements CanActivate {
 
         const request =
             context.switchToHttp().getRequest<AuthenticatedRequest>();
-
+        console.log("## Vim no guard e o usuario é ", request.user)
         if (!request.user || !roles.includes(request.user.role)) {
             throw new ForbiddenException('Forbidden access');
         }

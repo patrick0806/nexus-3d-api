@@ -15,6 +15,6 @@ export class SignUpService {
             throw new ConflictException('Email already registered');
         }
 
-        return this.usersRepository.create(email, { passwordHash: await this.passwordHasher.hash(password) });
+        return this.usersRepository.create({ name, email, password: await this.passwordHasher.hash(password) });
     }
 }
