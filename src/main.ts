@@ -9,12 +9,16 @@ import { ValidationException } from '@shared/exceptions';
 import { ValidationExceptionFilter } from '@shared/filters/validationException.filter';
 import { HttpExceptionFilter } from '@shared/filters';
 import { EnviromentStage } from '@shared/interfaces';
+import { DocumentationConfig } from '@config/documentation/documentation.config';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
 
   app.setGlobalPrefix('/api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+
+  const documentationConfig = new DocumentationConfig();
+  documentationConfig.setupApiReference(`/api/docs`, app);
 
   app.useGlobalPipes(new StandardSchemaValidationPipe({
     exceptionFactory: (issues) => new ValidationException(issues),

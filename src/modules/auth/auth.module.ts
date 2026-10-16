@@ -7,17 +7,26 @@ import { SignUpController } from './contexts/signUp/signUp.controller';
 import { SignInService } from './contexts/signIn/signIn.service';
 import { SignUpService } from './contexts/signUp/signUp.service';
 import { EmailVerificationMailer } from '@shared/mail/verifyEmail.mailer';
-
+import { EmailVerifyController } from './contexts/verify/verify.controller';
+import { EmailVerificationController } from './contexts/verification/verification.controller';
+import { PasswordForgotController } from './contexts/passwordForgot/passwordForgot.controller';
+import { PasswordResetController } from './contexts/passwordReset/passwordReset.controller';
+import { PasswordResetMailer } from '@shared/mail/passwordResetEmail.mailer';
 @Module({
     imports: [],
     controllers: [
         SignInController,
         SignUpController,
+        EmailVerificationController,
+        EmailVerifyController,
+        PasswordForgotController,
+        PasswordResetController,
     ],
     providers: [
         SessionAuth,
         UsersRepository,
         EmailVerificationMailer,
+        PasswordResetMailer,
         SignInService,
         SignUpService,
     ],

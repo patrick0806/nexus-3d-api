@@ -1,7 +1,9 @@
 import 'dotenv/config';
+import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { FileTemplateEngine, LogMailTransport, MailModule } from '@nestjs/mail';
+import { ThrottlerModule, minutes } from '@nestjs/throttler';
 import { EnviromentSchema } from '@shared/interfaces';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -10,6 +12,8 @@ import { UsersModule } from '@modules/users/users.module';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { join } from 'node:path';
 import { RouterModule } from '@nestjs/core';
+import { AuthThrottlerGuard } from '@shared/guards/authThrottle.guard';
+import { DrizzleAuthenticationStore } from '@shared/providers/authentication.store';
 
 @Module({
   imports: [
@@ -21,13 +25,15 @@ import { RouterModule } from '@nestjs/core';
       drizzle,
       connection: process.env.DATABASE_URL,
     }),
+    ThrottlerModule.forRoot([{ ttl: minutes(1), limit: 100 }]),
     MailModule.forRootAsync({
       inject: [ConfigService],
       useFactory: () => ({
-        from: "noreply@yourapp.com",// replace this before production
-        transport: new LogMailTransport(),// Enable resend in prod
-        template: new FileTemplateEngine({ dir: join(import.meta.dirname, 'shared/mail/templates') })
-
+        from: 'noreply@yourapp.com',
+        transport: new LogMailTransport(),
+        templates: new FileTemplateEngine({
+          dir: join(process.cwd(), 'src/shared/mail/templates'),
+        }),
       }),
     }),
     AuthenticationModule.forRoot({
@@ -36,6 +42,7 @@ import { RouterModule } from '@nestjs/core';
         idleTtl: '3d',
       },
       emailVerification: { url: process.env.EMAIL_VERIFICATION_URL || 'http://localhost:3000/verify-email' },
+      passwordReset: { url: `${process.env.APP_URL}/reset-password` }
     }),
     AuthModule,
     UsersModule,
@@ -45,6 +52,9 @@ import { RouterModule } from '@nestjs/core';
     ])
   ],
   controllers: [],
-  providers: [],
+  providers: [
+    DrizzleAuthenticationStore,
+    { provide: APP_GUARD, useClass: AuthThrottlerGuard }
+  ],
 })
 export class AppModule { }
