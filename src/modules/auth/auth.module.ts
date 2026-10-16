@@ -12,6 +12,7 @@ import { EmailVerificationController } from './contexts/verification/verificatio
 import { PasswordForgotController } from './contexts/passwordForgot/passwordForgot.controller';
 import { PasswordResetController } from './contexts/passwordReset/passwordReset.controller';
 import { PasswordResetMailer } from '@shared/mail/passwordResetEmail.mailer';
+import { SignoutController } from './contexts/signout/signout.controller';
 @Module({
     imports: [],
     controllers: [
@@ -21,6 +22,7 @@ import { PasswordResetMailer } from '@shared/mail/passwordResetEmail.mailer';
         EmailVerifyController,
         PasswordForgotController,
         PasswordResetController,
+        SignoutController,
     ],
     providers: [
         SessionAuth,

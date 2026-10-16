@@ -8,6 +8,8 @@ import { categorySchema } from "@shared/dtos";
 import { updateCategorySchema, type UpdateCategoryDTO } from "./update.schema";
 import { CurrentUser } from "@nestjs/authentication";
 import type { AuthUser } from "@modules/auth/auth-types";
+import { AdminPolicy } from "@shared/polices";
+import { Can } from "@nestjs/authorization";
 
 @ApiTags(API_TAGS.CATEGORIES)
 @Roles(UserRole.ADMIN)
@@ -18,6 +20,7 @@ export class UpdateCategoryController {
 
     @ApiOperation({ summary: 'Update category', description: 'Route to admin update a category' })
     @ApiResponse({ status: 201, standardSchema: categorySchema })
+    @Can(AdminPolicy, 'manage')
     @Post(':id')
     async handle(
         @Param('id') id: string,

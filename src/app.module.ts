@@ -15,7 +15,7 @@ import { RouterModule } from '@nestjs/core';
 import { AuthThrottlerGuard } from '@shared/guards/authThrottle.guard';
 import { DrizzleAuthenticationStore } from '@shared/providers/authentication.store';
 import { CategoryModule } from '@modules/categories/category.module';
-import { RolesGuard } from '@shared/guards/roles.guard';
+import { AuthorizationModule } from '@nestjs/authorization';
 
 @Module({
   imports: [
@@ -46,6 +46,7 @@ import { RolesGuard } from '@shared/guards/roles.guard';
       emailVerification: { url: process.env.EMAIL_VERIFICATION_URL || 'http://localhost:3000/verify-email' },
       passwordReset: { url: `${process.env.APP_URL}/reset-password` }
     }),
+    AuthorizationModule.forRoot(),
     AuthModule,
     CategoryModule,
     UsersModule,
@@ -59,7 +60,6 @@ import { RolesGuard } from '@shared/guards/roles.guard';
   providers: [
     DrizzleAuthenticationStore,
     { provide: APP_GUARD, useClass: AuthThrottlerGuard },
-    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AppModule { }
