@@ -16,6 +16,7 @@ import { AuthThrottlerGuard } from '@shared/guards/authThrottle.guard';
 import { DrizzleAuthenticationStore } from '@shared/providers/authentication.store';
 import { CategoryModule } from '@modules/categories/category.module';
 import { AuthorizationModule } from '@nestjs/authorization';
+import { dbRelations } from '@config/database/schema/relations';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { AuthorizationModule } from '@nestjs/authorization';
     DrizzleModule.forRoot({
       drizzle,
       connection: process.env.DATABASE_URL,
+      relations: dbRelations
     }),
     ThrottlerModule.forRoot([{ ttl: minutes(1), limit: 100 }]),
     MailModule.forRootAsync({
