@@ -5,8 +5,8 @@ const productStatusSchema = z.enum(['ACTIVE', 'ARCHIVED']);
 export type ProductStatusDTO = z.infer<typeof productStatusSchema>;
 
 const timestamps = {
-    createdAt: z.date().describe('Creation timestamp.'),
-    updatedAt: z.date().describe('Last update timestamp.'),
+    createdAt: z.iso.date().describe('Creation timestamp.'),
+    updatedAt: z.iso.date().describe('Last update timestamp.'),
 };
 
 export const productVariantSchema = z.object({

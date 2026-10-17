@@ -25,6 +25,11 @@ export class ProductVariantRepository {
         return variant;
     }
 
+    async findBySku(sku: string): Promise<ProductVariation | undefined> {
+        const [variant] = await this.db.select().from(productVariants).where(eq(productVariants.sku, sku));
+        return variant;
+    }
+
     async list(
         pagination: PaginationDTO,
         filters: { productId?: string; status?: ProductStatusDTO } = {},

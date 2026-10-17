@@ -17,6 +17,7 @@ import { DrizzleAuthenticationStore } from '@shared/providers/authentication.sto
 import { CategoryModule } from '@modules/categories/category.module';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { dbRelations } from '@config/database/schema/relations';
+import { ProductModule } from '@modules/products/products.module';
 
 @Module({
   imports: [
@@ -51,10 +52,12 @@ import { dbRelations } from '@config/database/schema/relations';
     AuthorizationModule.forRoot(),
     AuthModule,
     CategoryModule,
+    ProductModule,
     UsersModule,
     RouterModule.register([
       { path: 'auth', module: AuthModule },
       { path: 'categories', module: CategoryModule },
+      { path: 'products', module: ProductModule },
       { path: 'users', module: UsersModule }
     ])
   ],

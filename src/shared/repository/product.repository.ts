@@ -44,6 +44,11 @@ export class ProductRepository {
         return product as unknown as ProductDTO | undefined;
     }
 
+    async findBySku(sku: string): Promise<Product | undefined> {
+        const [product] = await this.db.select().from(products).where(eq(products.sku, sku));
+        return product;
+    }
+
     async list(
         pagination: PaginationDTO,
         filters: { name?: string; status?: ProductStatusDTO } = {},
