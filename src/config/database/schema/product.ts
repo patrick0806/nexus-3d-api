@@ -33,7 +33,7 @@ export const productVariants = pgTable('product_variants', {
     name: varchar('name', { length: 100 }).notNull(),
     description: text().notNull(),
     sku: varchar('sku').notNull().unique(),
-    price: numeric("price", { precision: 2, scale: 10 }).notNull(),
+    price: numeric("price", { precision: 10, scale: 2 }).notNull(),
     status: productStatus('status').notNull().default('ACTIVE'),
     stock: integer('stock').notNull().default(0),
     discount: integer('discount').notNull().default(0),

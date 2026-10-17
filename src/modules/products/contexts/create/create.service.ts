@@ -61,7 +61,7 @@ export class CreateProductService {
                 description: data.description,
                 sku: variantSku,
                 productId: product.id,
-                price: data.price.toString(),
+                price: data.price.toFixed(2),
                 stock: data.stock,
                 discount: data.discount,
                 attributes: data.attributes,
