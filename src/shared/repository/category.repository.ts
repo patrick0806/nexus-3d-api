@@ -2,7 +2,7 @@ import { categories, type Category, type NewCategory } from "@config/database/sc
 import { Injectable } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import type { PaginatedResponse, PaginationDTO } from "@shared/dtos/pagination.dto";
-import { count, eq, SQL } from "drizzle-orm";
+import { and, count, eq, like, SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 @Injectable()
@@ -22,7 +22,17 @@ export class CategoryRepository {
         return category;
     }
 
-    async list(pagination: PaginationDTO, where?: SQL): Promise<PaginatedResponse<Category>> {
+    async list(pagination: PaginationDTO, filters: { isActive: boolean, name: string }): Promise<PaginatedResponse<Category>> {
+        const conditions: SQL[] = []
+        if (filters.isActive != null) {
+            conditions.push(eq(categories.isActive, filters.isActive))
+        }
+
+        if (filters.name) {
+            conditions.push(like(categories.name, `%${filters.name}%`))
+        }
+
+        const where = conditions.length ? and(...conditions) : undefined;
         const { page, pageSize } = pagination;
         const skip = (page - 1) * pageSize;
         const [rows, totalRows] = await Promise.all([
