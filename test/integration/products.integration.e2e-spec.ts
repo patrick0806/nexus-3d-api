@@ -102,6 +102,36 @@ describe('Products HTTP integration', () => {
         ]));
     });
 
+    it('saves an uploaded image and deletes it from storage and database', async () => {
+        const key = `DEV/images/${productId}/product-image.webp`;
+        const created = await authenticated(
+            request(context.server).post(api(`/products/${productId}/images`)),
+            context.sessionCookie,
+        ).send({
+            key,
+            url: `https://cdn.example.com/${key}`,
+            variantId: variantId,
+            altText: 'Product image',
+            position: 1,
+        });
+
+        expect(created.status).toBe(201);
+        expect(created.body.key).toBe(key);
+
+        const deleted = await authenticated(
+            request(context.server).delete(api(`/products/${productId}/images/${created.body.id}`)),
+            context.sessionCookie,
+        );
+        expect(deleted.status).toBe(204);
+        expect(context.deletedImageKeys).toContain(key);
+
+        const count = await context.pool.query(
+            'SELECT count(*)::int AS count FROM product_images WHERE id = $1',
+            [created.body.id],
+        );
+        expect(count.rows[0].count).toBe(0);
+    });
+
     it('shows only active products publicly regardless of the requested status', async () => {
         const archived = await authenticated(
             request(context.server).patch(api(`/products/${productId}`)),
@@ -172,9 +202,9 @@ describe('Products HTTP integration', () => {
     it('deletes a variant and its images', async () => {
         const imageId = randomUUID();
         await context.pool.query(
-            `INSERT INTO product_images (id, product_id, variant_id, url, position)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [imageId, productId, variantId, 'https://example.com/variant.png', 0],
+            `INSERT INTO product_images (id, product_id, variant_id, url, key, position)
+             VALUES ($1, $2, $3, $4, $5, $6)`,
+            [imageId, productId, variantId, 'https://example.com/variant.png', `DEV/images/${productId}/variant.png`, 0],
         );
 
         const deleted = await authenticated(
@@ -193,6 +223,7 @@ describe('Products HTTP integration', () => {
         );
         expect(imageCount.rows[0].count).toBe(0);
         expect(variantCount.rows[0].count).toBe(0);
+        expect(context.deletedImageKeys).toContain(`DEV/images/${productId}/variant.png`);
     });
 
     it('deletes a product and cascades its related records', async () => {
@@ -206,9 +237,9 @@ describe('Products HTTP integration', () => {
             [extraVariantId, productId, 'Extra Variant', 'Extra variant for cascade test', extraSku, '10.00', 'ACTIVE', 1, 0, {}],
         );
         await context.pool.query(
-            `INSERT INTO product_images (id, product_id, variant_id, url, position)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [extraImageId, productId, extraVariantId, 'https://example.com/product.png', 0],
+            `INSERT INTO product_images (id, product_id, variant_id, url, key, position)
+             VALUES ($1, $2, $3, $4, $5, $6)`,
+            [extraImageId, productId, extraVariantId, 'https://example.com/product.png', `DEV/images/${productId}/product.png`, 0],
         );
 
         const deleted = await authenticated(
@@ -225,6 +256,7 @@ describe('Products HTTP integration', () => {
                 (SELECT count(*) FROM product_images WHERE product_id = $1)::int AS images
         `, [productId]);
         expect(counts.rows[0]).toEqual({ products: 0, variants: 0, categories: 0, images: 0 });
+        expect(context.deletedImageKeys).toContain(`DEV/images/${productId}/product.png`);
         productId = '';
     });
 });

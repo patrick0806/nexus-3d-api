@@ -24,6 +24,19 @@ export class ProductImageRepository {
         return image;
     }
 
+    async findById(id: string): Promise<ProductImage | undefined> {
+        const [image] = await this.db.select().from(productImages).where(eq(productImages.id, id));
+        return image;
+    }
+
+    async findAllByProductId(productId: string): Promise<ProductImage[]> {
+        return this.db.select().from(productImages).where(eq(productImages.productId, productId));
+    }
+
+    async findAllByVariantId(variantId: string): Promise<ProductImage[]> {
+        return this.db.select().from(productImages).where(eq(productImages.variantId, variantId));
+    }
+
     async list(
         pagination: PaginationDTO,
         filters: { productId?: string; variantId?: string } = {},

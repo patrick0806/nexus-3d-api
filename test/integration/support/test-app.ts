@@ -9,6 +9,7 @@ import type { Server } from 'node:http';
 import { AppModule } from '../../../src/app.module';
 import { HttpExceptionFilter, ValidationExceptionFilter } from '@shared/filters';
 import { ValidationException } from '@shared/exceptions';
+import { ImageProviderService } from '@shared/providers';
 
 export const api = (path: string) => `/api/v1${path}`;
 
@@ -42,6 +43,7 @@ export type IntegrationContext = {
     server: Server;
     email: string;
     sessionCookie: string;
+    deletedImageKeys: string[];
 };
 
 export async function createIntegrationContext(): Promise<IntegrationContext> {
@@ -49,9 +51,18 @@ export async function createIntegrationContext(): Promise<IntegrationContext> {
     await pool.query('SELECT 1');
     await cleanIntegrationData(pool);
 
+    const deletedImageKeys: string[] = [];
+    const imageProvider = {
+        deleteObject: async (key: string) => {
+            deletedImageKeys.push(key);
+        },
+    };
     const moduleFixture: TestingModule = await Test.createTestingModule({
         imports: [AppModule],
-    }).compile();
+    })
+        .overrideProvider(ImageProviderService)
+        .useValue(imageProvider)
+        .compile();
     const app = moduleFixture.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
     app.setGlobalPrefix('/api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
@@ -87,6 +98,7 @@ export async function createIntegrationContext(): Promise<IntegrationContext> {
         pool,
         server,
         email,
+        deletedImageKeys,
         sessionCookie: Array.isArray(signIn.headers['set-cookie'])
             ? signIn.headers['set-cookie'].join('; ')
             : signIn.headers['set-cookie'] ?? '',

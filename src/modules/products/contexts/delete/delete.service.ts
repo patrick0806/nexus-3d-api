@@ -1,10 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ProductRepository } from '@shared/repository';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { dbRelations } from '@config/database/schema/relations';
+import { ImageProviderService } from '@shared/providers';
+import { ProductImageRepository, ProductRepository } from '@shared/repository';
 
 @Injectable()
 export class DeleteProductService {
     constructor(
+        @InjectDrizzle()
+        private db: NodePgDatabase<typeof dbRelations>,
         private productRepository: ProductRepository,
+        private imageRepository: ProductImageRepository,
+        private imageProvider: ImageProviderService,
     ) { }
 
     async execute(productId: string): Promise<void> {
@@ -13,6 +21,9 @@ export class DeleteProductService {
             throw new NotFoundException(`Product with id: ${productId} not found`);
         }
 
-        await this.productRepository.delete(productId);
+        const images = await this.imageRepository.findAllByProductId(productId);
+        await Promise.all(images.filter(image => image.key).map(image => this.imageProvider.deleteObject(image.key!)));
+
+        await this.db.transaction(tx => this.productRepository.delete(productId, tx));
     }
 }

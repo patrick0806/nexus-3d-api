@@ -26,6 +26,10 @@ import { ListProductService } from './contexts/list/list.service';
 import { EnvProviderService, ImageProviderService } from "@shared/providers";
 import { CreateUploadUrlService } from "./contexts/createUploadUrl/createUplodUrl.service";
 import { CreateUploadUrlController } from "./contexts/createUploadUrl/createUploadUrl.controller";
+import { CreateProductImageController } from './contexts/createImage/create.controller';
+import { CreateProductImageService } from './contexts/createImage/create.service';
+import { DeleteProductImageController } from './contexts/deleteImage/delete.controller';
+import { DeleteProductImageService } from './contexts/deleteImage/delete.service';
 
 @Module({
     controllers: [
@@ -38,6 +42,8 @@ import { CreateUploadUrlController } from "./contexts/createUploadUrl/createUplo
         CreateProductVariantController,
         ListProductController,
         CreateUploadUrlController,
+        CreateProductImageController,
+        DeleteProductImageController,
     ],
     providers: [
         AdminPolicy,
@@ -57,6 +63,8 @@ import { CreateUploadUrlController } from "./contexts/createUploadUrl/createUplo
         CreateProductVariantService,
         ListProductService,
         CreateUploadUrlService,
+        CreateProductImageService,
+        DeleteProductImageService,
     ]
 })
 export class ProductModule { }
