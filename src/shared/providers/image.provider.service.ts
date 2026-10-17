@@ -5,7 +5,7 @@ import {
     S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import type { EnvProviderService } from "./envProvider.service";
+import { EnvProviderService } from "./envProvider.service";
 
 export type CreateImageUploadUrlInput = {
     key: string;
@@ -71,19 +71,3 @@ export class ImageProviderService {
         )
     }
 }
-
-/*
-private buildImageKey(fileName: string): string {
-    const environmentFolder = env.NODE_ENV === 'production' ? 'PROD' : 'DEV';
-    const normalizedFileName = fileName
-      .normalize('NFKD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-zA-Z0-9._-]/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^[-.]+|[-.]+$/g, '')
-      .toLowerCase();
-    const safeFileName = normalizedFileName || 'image';
-
-    return `${environmentFolder}/images/${randomUUID()}-${safeFileName}`;
-  }
-*/

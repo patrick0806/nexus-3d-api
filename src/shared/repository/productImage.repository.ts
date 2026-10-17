@@ -19,6 +19,11 @@ export class ProductImageRepository {
         return saved;
     }
 
+    async findByKey(key: string): Promise<ProductImage | undefined> {
+        const [image] = await this.db.select().from(productImages).where(eq(productImages.key, key));
+        return image;
+    }
+
     async list(
         pagination: PaginationDTO,
         filters: { productId?: string; variantId?: string } = {},

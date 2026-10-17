@@ -76,7 +76,8 @@ export const productImages = pgTable('product_images', {
     variantId: uuid('variant_id').references(() => productVariants.id, {
         onDelete: "cascade",
     }),
-    url: text("url").notNull(),
+    url: text("url").notNull().unique(),
+    key: varchar('key', { length: 255 }).unique(),
     altText: varchar("alt_text", { length: 255 }),
     position: integer("position").notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true })

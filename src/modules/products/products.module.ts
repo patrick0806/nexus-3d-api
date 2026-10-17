@@ -23,6 +23,9 @@ import { CreateProductVariantController } from './contexts/createVariant/create.
 import { CreateProductVariantService } from './contexts/createVariant/create.service';
 import { ListProductController } from './contexts/list/list.controller';
 import { ListProductService } from './contexts/list/list.service';
+import { EnvProviderService, ImageProviderService } from "@shared/providers";
+import { CreateUploadUrlService } from "./contexts/createUploadUrl/createUplodUrl.service";
+import { CreateUploadUrlController } from "./contexts/createUploadUrl/createUploadUrl.controller";
 
 @Module({
     controllers: [
@@ -34,6 +37,7 @@ import { ListProductService } from './contexts/list/list.service';
         DeleteProductVariantController,
         CreateProductVariantController,
         ListProductController,
+        CreateUploadUrlController,
     ],
     providers: [
         AdminPolicy,
@@ -42,6 +46,8 @@ import { ListProductService } from './contexts/list/list.service';
         ProductVariantRepository,
         ProductImageRepository,
         ProductCategoryRepository,
+        EnvProviderService,
+        ImageProviderService,
         FindBySlugService,
         CreateProductService,
         UpdateProductService,
@@ -50,6 +56,7 @@ import { ListProductService } from './contexts/list/list.service';
         DeleteProductVariantService,
         CreateProductVariantService,
         ListProductService,
+        CreateUploadUrlService,
     ]
 })
 export class ProductModule { }
