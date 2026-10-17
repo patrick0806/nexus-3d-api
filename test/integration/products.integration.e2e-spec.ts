@@ -146,6 +146,28 @@ describe('Products HTTP integration', () => {
         expect(publicList.body.content).not.toEqual(expect.arrayContaining([
             expect.objectContaining({ id: productId }),
         ]));
+
+        const adminList = await authenticated(
+            request(context.server).get(api('/products')).query({ status: 'ARCHIVED' }),
+            context.sessionCookie,
+        );
+        expect(adminList.status).toBe(200);
+        expect(adminList.body.content).toEqual(expect.arrayContaining([
+            expect.objectContaining({ id: productId, status: 'ARCHIVED' }),
+        ]));
+    });
+
+    it('hides archived products by slug from visitors but allows admins to find them', async () => {
+        const visitor = await request(context.server).get(api(`/products/${productSlug}`));
+        expect(visitor.status).toBe(404);
+
+        const admin = await authenticated(
+            request(context.server).get(api(`/products/${productSlug}`)),
+            context.sessionCookie,
+        );
+        expect(admin.status).toBe(200);
+        expect(admin.body.id).toBe(productId);
+        expect(admin.body.status).toBe('ARCHIVED');
     });
 
     it('returns 409 for a duplicate product slug', async () => {

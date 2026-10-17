@@ -14,7 +14,7 @@ export class UpdateCategoryService {
         if (name) {
             const slug = slugfy(name)
             const alreadyExists = await this.repository.findBySlug(slug);
-            if (alreadyExists) {
+            if (alreadyExists && alreadyExists.id !== id) {
                 throw new ConflictException('Already exist a category with this name')
             }
             toUpdate['name'] = name;

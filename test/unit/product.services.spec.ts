@@ -105,13 +105,33 @@ describe('Product services', () => {
         expect(mocks.db.transaction).not.toHaveBeenCalled();
     });
 
+    it('creates a product without attributes and uses an empty attribute object', async () => {
+        const mocks = makeCreateService();
+        await mocks.service.execute({ ...input, attributes: undefined });
+
+        expect(mocks.variantRepository.create).toHaveBeenCalledWith(
+            expect.objectContaining({ attributes: {} }),
+            mocks.tx,
+        );
+    });
+
     it('returns the complete product when searching by slug', async () => {
         const completeProduct = { ...product, categories: [], variants: [], images: [] };
         const repository = { findBySlug: vi.fn().mockResolvedValue(completeProduct) };
-        const service = new FindBySlugService(repository as never);
+        const service = new FindBySlugService(repository as never, { user: { role: 'ADMIN' } } as never);
 
         await expect(service.execute(product.slug)).resolves.toBe(completeProduct);
         repository.findBySlug.mockResolvedValue(undefined);
         await expect(service.execute('missing')).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('hides archived products from anonymous users but allows admins to find them', async () => {
+        const archivedProduct = { ...product, status: 'ARCHIVED', categories: [], variants: [], images: [] };
+        const repository = { findBySlug: vi.fn().mockResolvedValue(archivedProduct) };
+        const anonymousService = new FindBySlugService(repository as never, { user: null } as never);
+        const adminService = new FindBySlugService(repository as never, { user: { role: 'ADMIN' } } as never);
+
+        await expect(anonymousService.execute(product.slug)).rejects.toBeInstanceOf(NotFoundException);
+        await expect(adminService.execute(product.slug)).resolves.toBe(archivedProduct);
     });
 });

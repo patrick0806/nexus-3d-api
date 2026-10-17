@@ -1,4 +1,5 @@
 import { categories, type Category, type NewCategory } from "@config/database/schema/categoiry";
+import { productCategories } from "@config/database/schema/product";
 import { Injectable } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import type { PaginatedResponse, PaginationDTO } from "@shared/dtos/pagination.dto";
@@ -20,6 +21,14 @@ export class CategoryRepository {
     async findBySlug(slug: string): Promise<Category | undefined> {
         const [category] = await this.db.select().from(categories).where(eq(categories.slug, slug));
         return category;
+    }
+
+    async countProducts(categoryId: string): Promise<number> {
+        const [result] = await this.db
+            .select({ value: count() })
+            .from(productCategories)
+            .where(eq(productCategories.categoryId, categoryId));
+        return Number(result?.value ?? 0);
     }
 
     async list(pagination: PaginationDTO, filters: { isActive: boolean, name: string }): Promise<PaginatedResponse<Category>> {

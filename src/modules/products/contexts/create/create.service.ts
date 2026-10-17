@@ -27,6 +27,7 @@ export class CreateProductService {
 
     async execute(data: CreateProductDTO): Promise<ProductDTO> {
         let createdId: string;
+        const attributes = data.attributes ?? {};
         const slug = slugfy(data.name);
         const alreadyExist = await this.productRepository.findBySlug(slug);
         if (alreadyExist) {
@@ -40,7 +41,7 @@ export class CreateProductService {
 
         const { productSku, variantSku } = await this.generateUniqueSkus(
             data.name,
-            data.attributes,
+            attributes,
             1,
         );
 
@@ -64,7 +65,7 @@ export class CreateProductService {
                 price: data.price.toFixed(2),
                 stock: data.stock,
                 discount: data.discount,
-                attributes: data.attributes,
+                attributes,
             }, tx)
         })
 

@@ -64,12 +64,17 @@ describe('Category services', () => {
 
         repository.findBySlug.mockResolvedValue(category);
         await expect(service.execute('category-1', { name: 'Electronics' }))
+            .resolves.toBe(category);
+
+        repository.findBySlug.mockResolvedValue({ ...category, id: 'category-2' });
+        await expect(service.execute('category-1', { name: 'Electronics' }))
             .rejects.toBeInstanceOf(ConflictException);
     });
 
     it('deletes only an existing category', async () => {
         const repository = {
             findById: vi.fn().mockResolvedValue(category),
+            countProducts: vi.fn().mockResolvedValue(0),
             delete: vi.fn().mockResolvedValue(undefined),
         };
         const service = new DeleteCategoryService(repository as never);
@@ -78,6 +83,11 @@ describe('Category services', () => {
 
         repository.findById.mockResolvedValue(undefined);
         await expect(service.execute('missing')).rejects.toBeInstanceOf(NotFoundException);
+
+        repository.findById.mockResolvedValue(category);
+        repository.countProducts.mockResolvedValue(1);
+        await expect(service.execute(category.id)).rejects.toBeInstanceOf(ConflictException);
+        expect(repository.delete).toHaveBeenCalledTimes(1);
     });
 
     it('forces inactive-category filtering for non-admin users', async () => {

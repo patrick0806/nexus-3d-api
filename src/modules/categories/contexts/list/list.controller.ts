@@ -6,9 +6,9 @@ import { PaginatedResponseSchema } from "@shared/dtos/pagination.dto";
 import type { ListRequestDTO } from "./list.schema";
 import { categorySchema } from "@shared/dtos";
 import { Can } from "@nestjs/authorization";
-import { Public } from "@nestjs/authentication";
+import { Authenticate } from "@nestjs/authentication";
 
-@Public()
+@Authenticate({ optional: true })
 @ApiTags(API_TAGS.CATEGORIES)
 @Controller()
 export class ListController {

@@ -1,4 +1,4 @@
-import { Public } from '@nestjs/authentication';
+import { Authenticate } from '@nestjs/authentication';
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Can } from '@nestjs/authorization';
@@ -8,7 +8,7 @@ import { PaginatedResponseSchema } from '@shared/dtos/pagination.dto';
 import { ListProductService } from './list.service';
 import { listProductSchema, type ListProductRequestDTO } from './list.schema';
 
-@Public()
+@Authenticate({ optional: true })
 @ApiTags(API_TAGS.PRODUCTS)
 @Controller()
 export class ListProductController {

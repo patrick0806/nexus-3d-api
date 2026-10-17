@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { CategoryRepository } from "@shared/repository";
 
 @Injectable()
@@ -11,7 +11,9 @@ export class DeleteCategoryService {
             throw new NotFoundException(`Category with id: ${id} not found`)
         }
 
-        //TODO: when create product add verify if a product uses the category
+        if (await this.repository.countProducts(id) > 0) {
+            throw new ConflictException('Category cannot be deleted while it is associated with products');
+        }
 
         await this.repository.delete(id);
     }
