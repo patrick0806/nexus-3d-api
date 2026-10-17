@@ -10,6 +10,7 @@ import { ValidationExceptionFilter } from '@shared/filters/validationException.f
 import { HttpExceptionFilter } from '@shared/filters';
 import { EnviromentStage } from '@shared/interfaces';
 import { DocumentationConfig } from '@config/documentation/documentation.config';
+import { LogResponseInterceptor } from '@shared/interceptors/logResponseInterceptor';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
@@ -27,6 +28,7 @@ async function bootstrap() {
     new ValidationExceptionFilter(),
     new HttpExceptionFilter(),
   );
+  app.useGlobalInterceptors(new LogResponseInterceptor())
 
   app.useSecurityHeaders()
   app.enableCsrfProtection()

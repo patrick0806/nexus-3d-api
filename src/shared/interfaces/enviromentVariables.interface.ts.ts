@@ -20,6 +20,12 @@ export interface EnviromentVariables {
     DATABASE_NAME: string;
     RESEND_API_KEY: string;
     APP_URL: string;
+    AWS_REGION: string;
+    AWS_ACCESS_KEY_ID: string;
+    AWS_SECRET_ACCESS_KEY: string;
+    AWS_S3_BUCKET: string;
+    AWS_S3_PUBLIC_BASE_URL: string;
+    AWS_S3_PRESIGNED_URL_EXPIRES_SECONDS: number
 }
 
 export const EnviromentSchema = z.object({
@@ -35,5 +41,11 @@ export const EnviromentSchema = z.object({
     DATABASE_PASSWORD: z.string().min(6).max(100),
     DATABASE_NAME: z.string().min(2).max(100),
     RESEND_API_KEY: z.string().min(10).max(100),
+    AWS_REGION: z.string().default('15m'),
+    AWS_ACCESS_KEY_ID: z.string().nonempty(),
+    AWS_SECRET_ACCESS_KEY: z.string().nonempty(),
+    AWS_S3_BUCKET: z.string().nonempty(),
+    AWS_S3_PUBLIC_BASE_URL: z.url(),
+    AWS_S3_PRESIGNED_URL_EXPIRES_SECONDS: z.coerce.number().min(1).max(65535).default(300),
     APP_URL: z.url(),
 })

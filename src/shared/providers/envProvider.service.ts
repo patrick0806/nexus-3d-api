@@ -18,6 +18,14 @@ export class EnvProviderService {
     }
     private env: string;
     private port: number;
+    private s3: {
+        region: string,
+        accessKey: string,
+        secretKey: string,
+        buket: string,
+        publicUrl: string,
+        presignedUrlTtl: number
+    }
 
     constructor(private configService: ConfigService<EnviromentVariables>) {
         this.dbVariables = {
@@ -32,9 +40,17 @@ export class EnvProviderService {
             jwtExpiration: this.configService.get('JWT_EXPIRATION', { infer: true }),
             refreshTokenExpiration: this.configService.get('REFRESH_TOKEN_EXPIRATION', { infer: true }),
         }
+
+        this.s3 = {
+            region: this.configService.get('AWS_REGION', { infer: true }),
+            accessKey: this.configService.get('AWS_ACCESS_KEY_ID', { infer: true }),
+            secretKey: this.configService.get('AWS_SECRET_ACCESS_KEY', { infer: true }),
+            buket: this.configService.get('AWS_S3_BUCKET', { infer: true }),
+            publicUrl: this.configService.get('AWS_S3_PUBLIC_BASE_URL', { infer: true }),
+            presignedUrlTtl: this.configService.get('AWS_S3_PRESIGNED_URL_EXPIRES_SECONDS', { infer: true })
+        }
         this.env = this.configService.get('NODE_ENV');
         this.port = this.configService.get('PORT');
-        //console.log('EnvProviderService initialized with env:', this.env, 'and port:', this.port);
     }
 
     getDatabaseVariables() {
@@ -55,5 +71,9 @@ export class EnvProviderService {
 
     getAppUrl() {
         return this.configService.get('APP_URL', { infer: true });
+    }
+
+    getS3() {
+        return this.s3;
     }
 }
