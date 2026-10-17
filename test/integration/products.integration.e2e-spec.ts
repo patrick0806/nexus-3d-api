@@ -82,6 +82,42 @@ describe('Products HTTP integration', () => {
         expect(updatedVariant.body.attributes).toEqual({ color: 'red', size: 'm' });
     });
 
+    it('lists complete products with pagination and category filter', async () => {
+        const response = await request(context.server)
+            .get(api('/products'))
+            .query({ page: 1, pageSize: 10, categoryId: secondCategoryId });
+
+        expect(response.status).toBe(200);
+        expect(response.body.page).toBe(1);
+        expect(response.body.pageSize).toBe(10);
+        expect(response.body.content).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                id: productId,
+                categories: expect.arrayContaining([
+                    expect.objectContaining({ id: secondCategoryId }),
+                ]),
+                variants: expect.any(Array),
+                images: expect.any(Array),
+            }),
+        ]));
+    });
+
+    it('shows only active products publicly regardless of the requested status', async () => {
+        const archived = await authenticated(
+            request(context.server).patch(api(`/products/${productId}`)),
+            context.sessionCookie,
+        ).send({ status: 'ARCHIVED' });
+        expect(archived.status).toBe(200);
+
+        const publicList = await request(context.server)
+            .get(api('/products'))
+            .query({ status: 'ARCHIVED' });
+        expect(publicList.status).toBe(200);
+        expect(publicList.body.content).not.toEqual(expect.arrayContaining([
+            expect.objectContaining({ id: productId }),
+        ]));
+    });
+
     it('returns 409 for a duplicate product slug', async () => {
         const response = await authenticated(request(context.server).post(api('/products')), context.sessionCookie)
             .send({

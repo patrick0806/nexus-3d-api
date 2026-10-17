@@ -21,6 +21,8 @@ import { DeleteProductVariantController } from './contexts/deleteVariant/delete.
 import { DeleteProductVariantService } from './contexts/deleteVariant/delete.service';
 import { CreateProductVariantController } from './contexts/createVariant/create.controller';
 import { CreateProductVariantService } from './contexts/createVariant/create.service';
+import { ListProductController } from './contexts/list/list.controller';
+import { ListProductService } from './contexts/list/list.service';
 
 @Module({
     controllers: [
@@ -31,6 +33,7 @@ import { CreateProductVariantService } from './contexts/createVariant/create.ser
         DeleteProductController,
         DeleteProductVariantController,
         CreateProductVariantController,
+        ListProductController,
     ],
     providers: [
         AdminPolicy,
@@ -46,6 +49,7 @@ import { CreateProductVariantService } from './contexts/createVariant/create.ser
         DeleteProductService,
         DeleteProductVariantService,
         CreateProductVariantService,
+        ListProductService,
     ]
 })
 export class ProductModule { }
