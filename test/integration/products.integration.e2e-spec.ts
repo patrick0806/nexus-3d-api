@@ -1,11 +1,15 @@
 import request from 'supertest';
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { api, authenticated, closeIntegrationContext, createIntegrationContext, type IntegrationContext } from './support/test-app';
 
 describe('Products HTTP integration', () => {
     let context: IntegrationContext;
     let categoryId: string;
+    let secondCategoryId: string;
     let productId: string;
+    let productSku: string;
+    let variantId: string;
     const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const categoryName = `Integration Product Category ${runId}`;
     const productName = `Integration Product ${runId}`;
@@ -23,7 +27,7 @@ describe('Products HTTP integration', () => {
         if (context) {
             await closeIntegrationContext(context, {
                 productIds: productId ? [productId] : [],
-                categoryIds: categoryId ? [categoryId] : [],
+                categoryIds: [categoryId, secondCategoryId].filter(Boolean),
             });
         }
     });
@@ -44,7 +48,38 @@ describe('Products HTTP integration', () => {
 
         expect(response.status).toBe(201);
         productId = response.body.id;
+        productSku = response.body.sku;
+        variantId = response.body.variants[0].id;
         expect(response.body.variants[0].sku).toEqual(expect.stringContaining(response.body.sku));
+    });
+
+    it('updates product data, categories and variant data', async () => {
+        const secondCategory = await authenticated(request(context.server).post(api('/categories')), context.sessionCookie)
+            .send({ name: `Second Product Category ${runId}`, isActive: true });
+        expect(secondCategory.status).toBe(201);
+        secondCategoryId = secondCategory.body.id;
+
+        const updatedProduct = await authenticated(
+            request(context.server).patch(api(`/products/${productId}`)),
+            context.sessionCookie,
+        ).send({
+            name: `${productName} Updated`,
+            categoryIds: [categoryId, secondCategoryId],
+        });
+        expect(updatedProduct.status).toBe(200);
+        expect(updatedProduct.body.categories).toHaveLength(2);
+
+        const updatedVariant = await authenticated(
+            request(context.server).patch(api(`/products/${productId}/variants/${variantId}`)),
+            context.sessionCookie,
+        ).send({
+            price: 59.99,
+            stock: 20,
+            attributes: { color: 'red', size: 'm' },
+        });
+        expect(updatedVariant.status).toBe(200);
+        expect(updatedVariant.body.price).toBe('59.99');
+        expect(updatedVariant.body.attributes).toEqual({ color: 'red', size: 'm' });
     });
 
     it('returns 409 for a duplicate product slug', async () => {
@@ -64,6 +99,24 @@ describe('Products HTTP integration', () => {
         expect(response.status).toBe(409);
     });
 
+    it('adds a variant to an existing product', async () => {
+        const response = await authenticated(
+            request(context.server).post(api(`/products/${productId}/variants`)),
+            context.sessionCookie,
+        ).send({
+            price: 79.9,
+            stock: 8,
+            discount: 5,
+        });
+
+        expect(response.status).toBe(201);
+        expect(response.body.productId).toBe(productId);
+        expect(response.body.name).toBe(`${productName} Updated`);
+        expect(response.body.sku).toBe(`${productSku}-2`);
+        expect(response.body.price).toBe('79.90');
+        expect(response.body.attributes).toEqual({});
+    });
+
     it('returns 400 for a missing category', async () => {
         const response = await authenticated(request(context.server).post(api('/products')), context.sessionCookie)
             .send({
@@ -78,5 +131,64 @@ describe('Products HTTP integration', () => {
                 categoryId: '00000000-0000-0000-0000-000000000000',
             });
         expect(response.status).toBe(400);
+    });
+
+    it('deletes a variant and its images', async () => {
+        const imageId = randomUUID();
+        await context.pool.query(
+            `INSERT INTO product_images (id, product_id, variant_id, url, position)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [imageId, productId, variantId, 'https://example.com/variant.png', 0],
+        );
+
+        const deleted = await authenticated(
+            request(context.server).delete(api(`/products/${productId}/variants/${variantId}`)),
+            context.sessionCookie,
+        );
+        expect(deleted.status).toBe(204);
+
+        const imageCount = await context.pool.query(
+            'SELECT count(*)::int AS count FROM product_images WHERE id = $1',
+            [imageId],
+        );
+        const variantCount = await context.pool.query(
+            'SELECT count(*)::int AS count FROM product_variants WHERE id = $1',
+            [variantId],
+        );
+        expect(imageCount.rows[0].count).toBe(0);
+        expect(variantCount.rows[0].count).toBe(0);
+    });
+
+    it('deletes a product and cascades its related records', async () => {
+        const extraVariantId = randomUUID();
+        const extraImageId = randomUUID();
+        const extraSku = `TEST-${randomUUID()}`;
+        await context.pool.query(
+            `INSERT INTO product_variants
+                (id, product_id, name, description, sku, price, status, stock, discount, attributes)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+            [extraVariantId, productId, 'Extra Variant', 'Extra variant for cascade test', extraSku, '10.00', 'ACTIVE', 1, 0, {}],
+        );
+        await context.pool.query(
+            `INSERT INTO product_images (id, product_id, variant_id, url, position)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [extraImageId, productId, extraVariantId, 'https://example.com/product.png', 0],
+        );
+
+        const deleted = await authenticated(
+            request(context.server).delete(api(`/products/${productId}`)),
+            context.sessionCookie,
+        );
+        expect(deleted.status).toBe(204);
+
+        const counts = await context.pool.query(`
+            SELECT
+                (SELECT count(*) FROM products WHERE id = $1)::int AS products,
+                (SELECT count(*) FROM product_variants WHERE product_id = $1)::int AS variants,
+                (SELECT count(*) FROM product_categories WHERE product_id = $1)::int AS categories,
+                (SELECT count(*) FROM product_images WHERE product_id = $1)::int AS images
+        `, [productId]);
+        expect(counts.rows[0]).toEqual({ products: 0, variants: 0, categories: 0, images: 0 });
+        productId = '';
     });
 });

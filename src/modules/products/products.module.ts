@@ -11,11 +11,26 @@ import { FindBySlugController } from "./contexts/findBySlug/findBySlug.controlle
 import { FindBySlugService } from "./contexts/findBySlug/findBySlug.service";
 import { CreateProductController } from "./contexts/create/create.controller";
 import { CreateProductService } from "./contexts/create/create.service";
+import { UpdateProductController } from './contexts/update/update.controller';
+import { UpdateProductService } from './contexts/update/update.service';
+import { UpdateProductVariantController } from './contexts/updateVariant/update.controller';
+import { UpdateProductVariantService } from './contexts/updateVariant/update.service';
+import { DeleteProductController } from './contexts/delete/delete.controller';
+import { DeleteProductService } from './contexts/delete/delete.service';
+import { DeleteProductVariantController } from './contexts/deleteVariant/delete.controller';
+import { DeleteProductVariantService } from './contexts/deleteVariant/delete.service';
+import { CreateProductVariantController } from './contexts/createVariant/create.controller';
+import { CreateProductVariantService } from './contexts/createVariant/create.service';
 
 @Module({
     controllers: [
         FindBySlugController,
         CreateProductController,
+        UpdateProductController,
+        UpdateProductVariantController,
+        DeleteProductController,
+        DeleteProductVariantController,
+        CreateProductVariantController,
     ],
     providers: [
         AdminPolicy,
@@ -26,6 +41,11 @@ import { CreateProductService } from "./contexts/create/create.service";
         ProductCategoryRepository,
         FindBySlugService,
         CreateProductService,
+        UpdateProductService,
+        UpdateProductVariantService,
+        DeleteProductService,
+        DeleteProductVariantService,
+        CreateProductVariantService,
     ]
 })
 export class ProductModule { }

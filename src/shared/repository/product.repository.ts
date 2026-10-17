@@ -1,4 +1,4 @@
-import { products, type NewProduct, type Product } from '@config/database/schema/product';
+import { productCategories, products, type NewProduct, type Product } from '@config/database/schema/product';
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import type { PaginatedResponse, PaginationDTO } from '@shared/dtos/pagination.dto';
@@ -51,7 +51,7 @@ export class ProductRepository {
 
     async list(
         pagination: PaginationDTO,
-        filters: { name?: string; status?: ProductStatusDTO } = {},
+        filters: { name?: string; status?: ProductStatusDTO, categoryId?: string } = {},
     ): Promise<PaginatedResponse<ProductDTO>> {
         const conditions: SQL[] = [];
         if (filters.name) conditions.push(ilike(products.name, `%${filters.name}%`));
@@ -63,7 +63,17 @@ export class ProductRepository {
         const relationWhere = {
             name: filters.name ? { ilike: `%${filters.name}%` } : undefined,
             status: filters.status ? { eq: filters.status } : undefined,
+            categories: filters.categoryId
+                ? { id: { eq: filters.categoryId } }
+                : undefined,
         };
+        const totalRowsQuery = filters.categoryId
+            ? this.db
+                .select({ value: count() })
+                .from(products)
+                .innerJoin(productCategories, eq(products.id, productCategories.productId))
+                .where(and(...conditions, eq(productCategories.categoryId, filters.categoryId)))
+            : this.db.select({ value: count() }).from(products).where(where);
         const [rows, totalRows] = await Promise.all([
             this.db.query.products.findMany({
                 where: relationWhere,
@@ -75,7 +85,7 @@ export class ProductRepository {
                 limit: pageSize,
                 offset: skip,
             }),
-            this.db.select({ value: count() }).from(products).where(where),
+            totalRowsQuery,
         ]);
 
         const totalElements = Number(totalRows[0]?.value ?? 0);

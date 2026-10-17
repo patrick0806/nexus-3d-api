@@ -1,0 +1,11 @@
+import { ProductStatus } from '@config/database/schema';
+import z from 'zod';
+
+export const updateProductSchema = z.object({
+    name: z.string().min(1).max(100).optional(),
+    description: z.string().min(20).max(1000).optional(),
+    status: z.enum([ProductStatus.ACTIVE, ProductStatus.ARCHIVED]).optional(),
+    categoryIds: z.array(z.uuid()).optional(),
+});
+
+export type UpdateProductDTO = z.infer<typeof updateProductSchema>;
