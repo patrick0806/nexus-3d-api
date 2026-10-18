@@ -1,64 +1,130 @@
 import { sql } from 'drizzle-orm';
-import { jsonb, numeric, pgEnum, pgTable, timestamp, uuid, varchar, integer, text, index, unique } from 'drizzle-orm/pg-core';
+import {
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  timestamp,
+  uuid,
+  varchar,
+  integer,
+  text,
+  index,
+  unique,
+} from 'drizzle-orm/pg-core';
 import { users } from './user';
 
 export const orderStatus = pgEnum('order_status', [
-    'PENDING_PAYMENT',
-    'PAID',
-    'CANCELLED',
-    'COMPLETED',
+  'PENDING_PAYMENT',
+  'PAID',
+  'CANCELLED',
+  'COMPLETED',
 ]);
 
 export const paymentStatus = pgEnum('payment_status', [
-    'PENDING',
-    'PROCESSING',
-    'PAID',
-    'FAILED',
-    'REFUNDED',
+  'PENDING',
+  'PROCESSING',
+  'PAID',
+  'FAILED',
+  'REFUNDED',
+  'CANCELLED',
 ]);
 
-export const paymentProvider = pgEnum('payment_provider', ['FAKE', 'MERCADO_PAGO', 'ASAAS']);
-export const paymentMethod = pgEnum('payment_method', ['CARD', 'PIX']);
+export const paymentProvider = pgEnum('payment_provider', [
+  'FAKE',
+  'MERCADO_PAGO',
+  'ASAAS',
+]);
+export const paymentMethod = pgEnum('payment_method', [
+  'CARD',
+  'PIX',
+  'BOLETO',
+]);
 
-export const orders = pgTable('orders', {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     orderNumber: varchar('order_number', { length: 30 }).notNull().unique(),
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
     status: orderStatus('status').notNull().default('PENDING_PAYMENT'),
     paymentStatus: paymentStatus('payment_status').notNull().default('PENDING'),
     subtotal: numeric('subtotal', { precision: 12, scale: 2 }).notNull(),
-    shippingAmount: numeric('shipping_amount', { precision: 12, scale: 2 }).notNull(),
-    discountAmount: numeric('discount_amount', { precision: 12, scale: 2 }).notNull().default('0.00'),
+    shippingAmount: numeric('shipping_amount', {
+      precision: 12,
+      scale: 2,
+    }).notNull(),
+    discountAmount: numeric('discount_amount', { precision: 12, scale: 2 })
+      .notNull()
+      .default('0.00'),
     totalAmount: numeric('total_amount', { precision: 12, scale: 2 }).notNull(),
     shippingMethod: varchar('shipping_method', { length: 80 }).notNull(),
-    shippingAddressSnapshot: jsonb('shipping_address_snapshot').$type<ShippingAddressSnapshot>().notNull(),
-    shippingQuoteSnapshot: jsonb('shipping_quote_snapshot').$type<ShippingQuoteSnapshot>().notNull(),
+    shippingAddressSnapshot: jsonb('shipping_address_snapshot')
+      .$type<ShippingAddressSnapshot>()
+      .notNull(),
+    shippingQuoteSnapshot: jsonb('shipping_quote_snapshot')
+      .$type<ShippingQuoteSnapshot>()
+      .notNull(),
+    trackingCode: varchar('tracking_code', { length: 100 }),
     idempotencyKey: varchar('idempotency_key', { length: 255 }).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-}, (table) => [
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
     index('orders_user_id_idx').on(table.userId),
     index('orders_status_idx').on(table.status),
-    unique('orders_user_id_idempotency_key_unique').on(table.userId, table.idempotencyKey),
-]);
+    unique('orders_user_id_idempotency_key_unique').on(
+      table.userId,
+      table.idempotencyKey,
+    ),
+  ],
+);
 
-export const orderItems = pgTable('order_items', {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
-    orderId: uuid('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+export const orderItems = pgTable(
+  'order_items',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
     productId: uuid('product_id').notNull(),
     variantId: uuid('variant_id').notNull(),
-    productNameSnapshot: varchar('product_name_snapshot', { length: 100 }).notNull(),
-    variantNameSnapshot: varchar('variant_name_snapshot', { length: 100 }).notNull(),
+    productNameSnapshot: varchar('product_name_snapshot', {
+      length: 100,
+    }).notNull(),
+    variantNameSnapshot: varchar('variant_name_snapshot', {
+      length: 100,
+    }).notNull(),
     skuSnapshot: varchar('sku_snapshot').notNull(),
     unitPrice: numeric('unit_price', { precision: 12, scale: 2 }).notNull(),
     quantity: integer('quantity').notNull(),
     total: numeric('total', { precision: 12, scale: 2 }).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-}, (table) => [index('order_items_order_id_idx').on(table.orderId)]);
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('order_items_order_id_idx').on(table.orderId)],
+);
 
-export const payments = pgTable('payments', {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
-    orderId: uuid('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+export const payments = pgTable(
+  'payments',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
     provider: paymentProvider('provider').notNull(),
     method: paymentMethod('method').notNull(),
     installments: integer('installments').notNull().default(1),
@@ -67,26 +133,32 @@ export const payments = pgTable('payments', {
     amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
     failureReason: text('failure_reason'),
     paidAt: timestamp('paid_at', { withTimezone: true }),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-}, (table) => [index('payments_order_id_idx').on(table.orderId)]);
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('payments_order_id_idx').on(table.orderId)],
+);
 
 export interface ShippingAddressSnapshot {
-    recipientName: string;
-    zipCode: string;
-    street: string;
-    number: string;
-    complement?: string;
-    neighborhood: string;
-    city: string;
-    state: string;
+  recipientName: string;
+  zipCode: string;
+  street: string;
+  number: string;
+  complement?: string;
+  neighborhood: string;
+  city: string;
+  state: string;
 }
 
 export interface ShippingQuoteSnapshot {
-    method: string;
-    amount: string;
-    estimatedDays: number;
-    destinationZipCode: string;
+  method: string;
+  amount: string;
+  estimatedDays: number;
+  destinationZipCode: string;
 }
 
 export type Order = typeof orders.$inferSelect;

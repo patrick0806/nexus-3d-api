@@ -12,12 +12,18 @@ import { UserPolicy } from '@shared/polices';
 @ApiTags(API_TAGS.ORDERS)
 @Controller()
 export class ListOrdersController {
-    constructor(private readonly service: ListOrdersService) { }
-    @Get()
-    @Can(UserPolicy, 'manage')
-    @ApiOperation({ summary: 'List orders for the authenticated user or all orders for an admin' })
-    @ApiOkResponse({ standardSchema: PaginatedResponseSchema(orderSchema) })
-    handle(@CurrentUser() user: AuthUser, @Query({ schema: listOrderSchema }) filters: ListOrderDTO) {
-        return this.service.execute(user, filters);
-    }
+  constructor(private readonly service: ListOrdersService) {}
+  @Get()
+  @Can(UserPolicy, 'manage')
+  @ApiOperation({
+    summary:
+      'List orders for the authenticated user or all orders for an admin',
+  })
+  @ApiOkResponse({ standardSchema: PaginatedResponseSchema(orderSchema) })
+  handle(
+    @CurrentUser() user: AuthUser,
+    @Query({ schema: listOrderSchema }) filters: ListOrderDTO,
+  ) {
+    return this.service.execute(user, filters);
+  }
 }

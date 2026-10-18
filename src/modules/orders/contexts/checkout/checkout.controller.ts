@@ -11,13 +11,22 @@ import { Can } from '@nestjs/authorization';
 @ApiTags(API_TAGS.ORDERS)
 @Controller()
 export class CheckoutController {
-    constructor(private readonly service: CheckoutService) { }
+  constructor(private readonly service: CheckoutService) {}
 
-    @Can.Anyone()
-    @Post('checkout')
-    @Idempotent({ required: true, scope: { http: (request) => request.user?.id }, ttl: '24h', lockTtl: '60s' })
-    @ApiOperation({ summary: 'Create an order through checkout' })
-    handle(@CurrentUser() user: AuthUser, @Headers('idempotency-key') idempotencyKey: string, @Body({ schema: checkoutSchema }) data: CheckoutDTO) {
-        return this.service.execute(user.id, data, idempotencyKey);
-    }
+  @Can.Anyone()
+  @Post('checkout')
+  @Idempotent({
+    required: true,
+    scope: { http: (request) => request.user?.id },
+    ttl: '24h',
+    lockTtl: '60s',
+  })
+  @ApiOperation({ summary: 'Create an order through checkout' })
+  handle(
+    @CurrentUser() user: AuthUser,
+    @Headers('idempotency-key') idempotencyKey: string,
+    @Body({ schema: checkoutSchema }) data: CheckoutDTO,
+  ) {
+    return this.service.execute(user.id, user.email, data, idempotencyKey);
+  }
 }

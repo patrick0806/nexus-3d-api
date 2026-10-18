@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
-import { OrderRepository, PaymentRepository, ProductRepository, ProductVariantRepository } from '@shared/repository';
+import {
+  OrderRepository,
+  PaymentRepository,
+  ProductRepository,
+  ProductVariantRepository,
+} from '@shared/repository';
 import { FakePaymentProvider, FakeShippingProvider } from '@shared/providers';
 import { CheckoutController } from './contexts/checkout/checkout.controller';
 import { CheckoutService } from './contexts/checkout/checkout.service';
@@ -12,5 +17,39 @@ import { FindOrderByIdService } from './contexts/findById/findById.service';
 import { UpdateOrderStatusController } from './contexts/updateStatus/updateStatus.controller';
 import { UpdateOrderStatusService } from './contexts/updateStatus/updateStatus.service';
 import { UserPolicy } from '@shared/polices';
-@Module({ controllers: [CheckoutController, QuoteShippingController, ListOrdersController, FindOrderByIdController, UpdateOrderStatusController], providers: [CheckoutService, QuoteShippingService, ListOrdersService, FindOrderByIdService, UpdateOrderStatusService, OrderRepository, PaymentRepository, ProductRepository, ProductVariantRepository, FakeShippingProvider, FakePaymentProvider, UserPolicy] })
+import { CancelOrderController } from './contexts/cancel/cancel.controller';
+import { CancelOrderService } from './contexts/cancel/cancel.service';
+import { UpdateTrackingController } from './contexts/updateTracking/updateTracking.controller';
+import { UpdateTrackingService } from './contexts/updateTracking/updateTracking.service';
+import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
+import { UsersRepository } from '@shared/repository';
+@Module({
+  controllers: [
+    CheckoutController,
+    QuoteShippingController,
+    ListOrdersController,
+    FindOrderByIdController,
+    UpdateOrderStatusController,
+    CancelOrderController,
+    UpdateTrackingController,
+  ],
+  providers: [
+    CheckoutService,
+    QuoteShippingService,
+    ListOrdersService,
+    FindOrderByIdService,
+    UpdateOrderStatusService,
+    CancelOrderService,
+    UpdateTrackingService,
+    OrderRepository,
+    PaymentRepository,
+    ProductRepository,
+    ProductVariantRepository,
+    UsersRepository,
+    FakeShippingProvider,
+    FakePaymentProvider,
+    OrderNotificationMailer,
+    UserPolicy,
+  ],
+})
 export class OrdersModule {}

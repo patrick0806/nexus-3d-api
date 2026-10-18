@@ -10,12 +10,12 @@ import { UserPolicy } from '@shared/polices';
 @ApiTags(API_TAGS.ORDERS)
 @Controller()
 export class FindOrderByIdController {
-    constructor(private readonly service: FindOrderByIdService) { }
-    @Get(':id')
-    @Can(UserPolicy, 'manage')
-    @ApiOperation({ summary: 'Find an owned order or any order as an admin' })
-    @ApiOkResponse({ standardSchema: orderSchema })
-    handle(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-        return this.service.execute(user, id);
-    }
+  constructor(private readonly service: FindOrderByIdService) {}
+  @Get(':id')
+  @Can(UserPolicy, 'manage')
+  @ApiOperation({ summary: 'Find an owned order or any order as an admin' })
+  @ApiOkResponse({ standardSchema: orderSchema })
+  handle(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.service.execute(user, id);
+  }
 }

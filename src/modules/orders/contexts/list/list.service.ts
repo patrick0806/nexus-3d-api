@@ -5,12 +5,11 @@ import { OrderRepository } from '@shared/repository';
 import type { ListOrderDTO } from './list.schema';
 @Injectable()
 export class ListOrdersService {
-    constructor(private readonly orderRepository: OrderRepository) { }
-    execute(user: AuthUser, filters: ListOrderDTO) {
-        return this.orderRepository.list(filters,
-            {
-                userId: user.role === UserRole.ADMIN ? undefined : user.id,
-                status: filters.status as Order['status'] | undefined
-            });
-    }
+  constructor(private readonly orderRepository: OrderRepository) {}
+  execute(user: AuthUser, filters: ListOrderDTO) {
+    return this.orderRepository.list(filters, {
+      userId: user.role === UserRole.ADMIN ? undefined : user.id,
+      status: filters.status as Order['status'] | undefined,
+    });
+  }
 }

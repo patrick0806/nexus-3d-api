@@ -4,9 +4,9 @@ import type { QuoteShippingDTO } from './quoteShipping.schema';
 
 @Injectable()
 export class QuoteShippingService {
-    constructor(private readonly shippingProvider: FakeShippingProvider) {}
+  constructor(private readonly shippingProvider: FakeShippingProvider) {}
 
-    execute({ zipCode, state }: QuoteShippingDTO) {
-        return this.shippingProvider.quote({ zipCode, state: state ?? '' });
-    }
+  execute({ zipCode, state }: QuoteShippingDTO) {
+    return this.shippingProvider.quote({ zipCode, state: state ?? '' });
+  }
 }
