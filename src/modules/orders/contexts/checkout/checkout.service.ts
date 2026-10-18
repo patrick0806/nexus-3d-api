@@ -41,11 +41,11 @@ export class CheckoutService {
         const created = await this.db.transaction(async (tx) => {
             const order = await this.orderRepository.create({ orderNumber: `ORD-${Date.now()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`, userId, subtotal, discountAmount, shippingAmount: shippingQuote.amount, totalAmount, shippingMethod: shippingQuote.method, shippingAddressSnapshot: data.shippingAddress as ShippingAddressSnapshot, shippingQuoteSnapshot: shippingQuote, idempotencyKey }, tx);
             for (const item of items) await this.orderRepository.createItem({ orderId: order.id, productId: item.productId, variantId: item.variantId, productNameSnapshot: item.productName, variantNameSnapshot: item.variantName, skuSnapshot: item.sku, unitPrice: item.unitPrice, quantity: item.quantity, total: item.total }, tx);
-            const payment = await this.paymentRepository.create({ orderId: order.id, provider: 'FAKE', amount: totalAmount }, tx);
+            const payment = await this.paymentRepository.create({ orderId: order.id, provider: 'FAKE', method: data.payment.method, installments: data.payment.installments, amount: totalAmount }, tx);
             return { order, payment };
         });
 
-        const providerPayment = await this.paymentProvider.createPayment({ orderId: created.order.id, amount: totalAmount });
+        const providerPayment = await this.paymentProvider.createPayment({ orderId: created.order.id, amount: totalAmount, payment: data.payment });
         const payment = await this.paymentRepository.updateProviderPayment(created.payment.id, providerPayment.providerPaymentId, providerPayment.status);
         return { ...created.order, payment };
     }

@@ -1,6 +1,18 @@
 import { Injectable } from '@nestjs/common';
 
-export interface CreatePaymentInput { orderId: string; amount: string; }
+export type PaymentMethod = 'CARD' | 'PIX';
+export interface CreatePaymentInput {
+    orderId: string;
+    amount: string;
+    payment: {
+        method: PaymentMethod;
+        token?: string;
+        paymentMethodId?: string;
+        installments: number;
+        payerEmail: string;
+        payerDocument: string
+    };
+}
 export interface CreatePaymentOutput { providerPaymentId: string; status: 'PENDING' | 'PAID'; }
 export interface PaymentProvider { createPayment(input: CreatePaymentInput): Promise<CreatePaymentOutput>; }
 

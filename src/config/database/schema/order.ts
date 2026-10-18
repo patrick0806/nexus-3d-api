@@ -17,7 +17,8 @@ export const paymentStatus = pgEnum('payment_status', [
     'REFUNDED',
 ]);
 
-export const paymentProvider = pgEnum('payment_provider', ['FAKE']);
+export const paymentProvider = pgEnum('payment_provider', ['FAKE', 'MERCADO_PAGO', 'ASAAS']);
+export const paymentMethod = pgEnum('payment_method', ['CARD', 'PIX']);
 
 export const orders = pgTable('orders', {
     id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
@@ -59,6 +60,8 @@ export const payments = pgTable('payments', {
     id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
     orderId: uuid('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
     provider: paymentProvider('provider').notNull(),
+    method: paymentMethod('method').notNull(),
+    installments: integer('installments').notNull().default(1),
     providerPaymentId: varchar('provider_payment_id', { length: 255 }),
     status: paymentStatus('status').notNull().default('PENDING'),
     amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),

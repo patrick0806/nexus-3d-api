@@ -7,6 +7,7 @@ describe('Orders HTTP integration', () => {
     let variantId: string;
     let productId: string;
     let categoryId: string;
+    let createdOrderId: string;
 
     beforeAll(async () => {
         context = await createIntegrationContext();
@@ -42,11 +43,13 @@ describe('Orders HTTP integration', () => {
         const payload = {
             items: [{ variantId, quantity: 2 }],
             shippingMethod: 'STANDARD',
+            payment: { method: 'PIX', installments: 1, payerEmail: 'customer@example.com', payerDocument: '12345678909' },
             shippingAddress: { recipientName: 'Integration Customer', zipCode: '01001-000', street: 'Rua Teste', number: '10', neighborhood: 'Centro', city: 'São Paulo', state: 'SP' },
         };
         const key = `integration-order-${Date.now()}`;
         const first = await authenticated(request(context.server).post(api('/orders/checkout')), context.sessionCookie).set('Idempotency-Key', key).send(payload);
         expect(first.status).toBe(201);
+        createdOrderId = first.body.id;
         expect(first.body.status).toBe('PENDING_PAYMENT');
         expect(first.body.payment.status).toBe('PENDING');
         expect(first.body.shippingAddressSnapshot.street).toBe('Rua Teste');
@@ -69,8 +72,30 @@ describe('Orders HTTP integration', () => {
         const response = await authenticated(request(context.server).post(api('/orders/checkout')), context.sessionCookie).send({
             items: [{ variantId, quantity: 1 }],
             shippingMethod: 'STANDARD',
+            payment: { method: 'PIX', installments: 1, payerEmail: 'customer@example.com', payerDocument: '12345678909' },
             shippingAddress: { recipientName: 'Integration Customer', zipCode: '01001-000', street: 'Rua Teste', number: '10', neighborhood: 'Centro', city: 'São Paulo', state: 'SP' },
         });
         expect(response.status).toBe(400);
+    });
+
+    it('lists, finds and transitions orders for an admin', async () => {
+        const list = await authenticated(request(context.server).get(api('/orders')), context.sessionCookie);
+        expect(list.status).toBe(200);
+        expect(list.body.content).toEqual(expect.arrayContaining([expect.objectContaining({ id: createdOrderId })]));
+
+        const found = await authenticated(request(context.server).get(api(`/orders/${createdOrderId}`)), context.sessionCookie);
+        expect(found.status).toBe(200);
+        expect(found.body.id).toBe(createdOrderId);
+
+        const paid = await authenticated(request(context.server).patch(api(`/orders/${createdOrderId}/status`)), context.sessionCookie).send({ status: 'PAID' });
+        expect(paid.status).toBe(200);
+        expect(paid.body.status).toBe('PAID');
+        expect(paid.body.paymentStatus).toBe('PAID');
+
+        const completed = await authenticated(request(context.server).patch(api(`/orders/${createdOrderId}/status`)), context.sessionCookie).send({ status: 'COMPLETED' });
+        expect(completed.status).toBe(200);
+
+        const invalid = await authenticated(request(context.server).patch(api(`/orders/${createdOrderId}/status`)), context.sessionCookie).send({ status: 'PAID' });
+        expect(invalid.status).toBe(409);
     });
 });

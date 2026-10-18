@@ -44,6 +44,10 @@ import { DrizzleIdempotencyStore } from '@shared/providers';
         }),
       }),
     }),
+    IdempotencyModule.forRoot({
+      scope: { http: (request) => request.user?.id },
+      storeTimeout: '10s',
+    }),
     AuthenticationModule.forRoot({
       session: {
         absoluteTtl: '7d',
@@ -53,10 +57,6 @@ import { DrizzleIdempotencyStore } from '@shared/providers';
       passwordReset: { url: `${process.env.APP_URL}/reset-password` }
     }),
     AuthorizationModule.forRoot(),
-    IdempotencyModule.forRoot({
-      scope: { http: (request) => request.user?.id },
-      storeTimeout: '10s',
-    }),
     AuthModule,
     CategoryModule,
     ProductModule,
