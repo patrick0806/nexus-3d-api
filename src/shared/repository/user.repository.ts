@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { UserRole, users, type NewUser, type User } from '@config/database/schema';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { count, eq, SQL } from 'drizzle-orm';
+import { and, count, eq, like, SQL } from 'drizzle-orm';
 import type { PaginatedResponse, PaginationDTO } from '@shared/dtos/pagination.dto';
 
 @Injectable()
@@ -61,11 +61,31 @@ export class UsersRepository {
         return user;
     }
 
-    async list(pagination: PaginationDTO, where?: SQL): Promise<PaginatedResponse<User>> {
+    async list(pagination: PaginationDTO, filters: { isActive: boolean, name: string, role: UserRole }): Promise<PaginatedResponse<Partial<User>>> {
+        const conditions: SQL[] = []
+        if (filters.isActive != null) {
+            conditions.push(eq(users.isActive, filters.isActive))
+        }
+
+        if (filters.role != null) {
+            conditions.push(eq(users.role, filters.role))
+        }
+
+        if (filters.name) {
+            conditions.push(like(users.name, `%${filters.name}%`))
+        }
+
+        const where = conditions.length ? and(...conditions) : undefined;
         const { page, pageSize } = pagination;
         const skip = (page - 1) * pageSize;
         const [rows, totalRows] = await Promise.all([
-            this.db.select().from(users).where(where).limit(pageSize).offset(skip),
+            this.db.select({
+                id: users.id,
+                name: users.name,
+                email: users.email,
+                role: users.role,
+                isActive: users.isActive,
+            }).from(users).where(where).limit(pageSize).offset(skip),
             this.db.select({ value: count() }).from(users).where(where)
         ])
 

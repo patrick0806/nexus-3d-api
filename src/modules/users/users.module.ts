@@ -2,13 +2,20 @@
 import { Module } from '@nestjs/common';
 import { UsersRepository } from '@shared/repository';
 import { MeController } from './contexts/me/me.controller';
-import { UserPolicy } from '@shared/polices';
+import { AdminPolicy, UserPolicy } from '@shared/polices';
+import { ListUsersController } from './contexts/list/list.controller';
+import { ListUsersService } from './contexts/list/list.service';
 
 @Module({
-    controllers: [MeController],
+    controllers: [
+        MeController,
+        ListUsersController
+    ],
     providers: [
         UserPolicy,
-        UsersRepository
+        AdminPolicy,
+        UsersRepository,
+        ListUsersService
     ],
 })
 export class UsersModule { }
