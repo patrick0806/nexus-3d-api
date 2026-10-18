@@ -15,6 +15,12 @@ export const api = (path: string) => `/api/v1${path}`;
 
 async function cleanIntegrationData(pool: Pool): Promise<void> {
     await pool.query(`
+        DELETE FROM orders
+        WHERE user_id IN (
+            SELECT id FROM users WHERE email LIKE 'integration-%@example.com'
+        )
+    `);
+    await pool.query(`
         DELETE FROM sessions
         WHERE user_id IN (
             SELECT id::text FROM users WHERE email LIKE 'integration-%@example.com'
@@ -113,6 +119,11 @@ export async function closeIntegrationContext(
     context: IntegrationContext,
     ids: { productIds?: string[]; categoryIds?: string[] } = {},
 ): Promise<void> {
+    if (!context) return;
+    await context.pool.query(
+        'DELETE FROM orders WHERE user_id IN (SELECT id FROM users WHERE email = $1)',
+        [context.email],
+    );
     for (const productId of ids.productIds ?? []) {
         await context.pool.query('DELETE FROM products WHERE id = $1', [productId]);
     }

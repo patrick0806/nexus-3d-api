@@ -18,6 +18,9 @@ import { CategoryModule } from '@modules/categories/category.module';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { dbRelations } from '@config/database/schema/relations';
 import { ProductModule } from '@modules/products/products.module';
+import { OrdersModule } from '@modules/orders/orders.module';
+import { IdempotencyModule } from '@nestjs/idempotency';
+import { DrizzleIdempotencyStore } from '@shared/providers';
 
 @Module({
   imports: [
@@ -50,20 +53,27 @@ import { ProductModule } from '@modules/products/products.module';
       passwordReset: { url: `${process.env.APP_URL}/reset-password` }
     }),
     AuthorizationModule.forRoot(),
+    IdempotencyModule.forRoot({
+      scope: { http: (request) => request.user?.id },
+      storeTimeout: '10s',
+    }),
     AuthModule,
     CategoryModule,
     ProductModule,
     UsersModule,
+    OrdersModule,
     RouterModule.register([
       { path: 'auth', module: AuthModule },
       { path: 'categories', module: CategoryModule },
       { path: 'products', module: ProductModule },
-      { path: 'users', module: UsersModule }
+      { path: 'users', module: UsersModule },
+      { path: 'orders', module: OrdersModule },
     ])
   ],
   controllers: [],
   providers: [
     DrizzleAuthenticationStore,
+    DrizzleIdempotencyStore,
     { provide: APP_GUARD, useClass: AuthThrottlerGuard },
   ],
 })
