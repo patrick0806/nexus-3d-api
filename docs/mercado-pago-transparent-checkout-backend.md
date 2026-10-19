@@ -85,6 +85,7 @@ O checkout da loja deve permanecer independente do provider. O payload atual dev
     "method": "CARD",
     "token": "token-gerado-pelo-sdk",
     "paymentMethodId": "visa",
+    "issuerId": 123,
     "installments": 1,
     "payerEmail": "cliente@example.com",
     "payerDocument": "12345678909"

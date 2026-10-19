@@ -18,6 +18,7 @@ const cardPaymentSchema = z.object({
   method: z.literal('CARD'),
   token: z.string().min(1),
   paymentMethodId: z.string().min(1),
+  issuerId: z.number().int().positive().optional(),
   installments: z.number().int().min(1).max(21).default(1),
   payerEmail: z.email(),
   payerDocument: z.string().min(5).max(30),

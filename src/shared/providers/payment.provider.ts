@@ -18,6 +18,7 @@ export interface CreatePaymentInput {
     method: PaymentMethod;
     token?: string;
     paymentMethodId?: string;
+    issuerId?: number;
     installments: number;
     payerEmail: string;
     payerDocument: string;
@@ -77,6 +78,9 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
       external_reference: input.orderId,
       payment_method_id: paymentMethodId,
       installments: input.payment.installments,
+      ...(input.payment.issuerId !== undefined
+        ? { issuer_id: input.payment.issuerId }
+        : {}),
       ...(input.payment.token ? { token: input.payment.token } : {}),
       payer: {
         email: input.payment.payerEmail,

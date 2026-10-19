@@ -72,6 +72,7 @@ Um contrato neutro poderia ser:
     "method": "CARD",
     "token": "provider-token",
     "paymentMethodId": "visa",
+    "issuerId": 123,
     "installments": 1,
     "payer": {
       "email": "cliente@example.com",

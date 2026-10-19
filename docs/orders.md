@@ -86,6 +86,7 @@ Exemplo:
     "method": "CARD",
     "token": "token-gerado-pelo-sdk-do-gateway",
     "paymentMethodId": "visa",
+    "issuerId": 123,
     "installments": 1,
     "payerEmail": "cliente@example.com",
     "payerDocument": "12345678909"
@@ -95,7 +96,7 @@ Exemplo:
 
 Formas de pagamento aceitas atualmente:
 
-- `CARD`: exige `token`, `paymentMethodId`, `installments`, `payerEmail` e `payerDocument`;
+- `CARD`: exige `token`, `paymentMethodId`, `installments`, `payerEmail` e `payerDocument`; `issuerId` deve ser enviado quando retornado pelo SDK;
 - `PIX`: exige `installments` igual a `1`, `payerEmail` e `payerDocument`;
 - `BOLETO`: exige `installments` igual a `1`, `payerEmail` e `payerDocument`.
 
