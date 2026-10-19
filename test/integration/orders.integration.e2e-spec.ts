@@ -14,6 +14,7 @@ describe('Orders HTTP integration', () => {
   let productId: string;
   let categoryId: string;
   let createdOrderId: string;
+  let createdOrderNumber: string;
 
   beforeAll(async () => {
     context = await createIntegrationContext();
@@ -90,6 +91,7 @@ describe('Orders HTTP integration', () => {
       .send(payload);
     expect(first.status).toBe(201);
     createdOrderId = first.body.id;
+    createdOrderNumber = first.body.orderNumber;
     expect(first.body.status).toBe('PENDING_PAYMENT');
     expect(first.body.payment.status).toBe('PENDING');
     expect(first.body.shippingAddressSnapshot.street).toBe('Rua Teste');
@@ -156,7 +158,7 @@ describe('Orders HTTP integration', () => {
     );
 
     const found = await authenticated(
-      request(context.server).get(api(`/orders/${createdOrderId}`)),
+      request(context.server).get(api(`/orders/${createdOrderNumber}`)),
       context.sessionCookie,
     );
     expect(found.status).toBe(200);

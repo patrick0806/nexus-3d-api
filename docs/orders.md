@@ -141,7 +141,7 @@ O usuário autenticado recebe somente os próprios pedidos, independentemente da
 
 ### Consultar um pedido
 
-`GET /api/v1/orders/:id`
+`GET /api/v1/orders/:orderNumber`
 
 O cliente só consegue consultar um pedido que pertença a ele. Use essa rota depois do checkout e na página de acompanhamento do pedido.
 
@@ -177,7 +177,7 @@ Esse desenho mantém um único contrato de listagem; a diferença de escopo é d
 
 ### Consultar qualquer pedido
 
-`GET /api/v1/orders/:id`
+`GET /api/v1/orders/:orderNumber`
 
 O administrador pode consultar qualquer pedido para atendimento, análise de pagamento e operação logística.
 

@@ -49,6 +49,22 @@ export class OrderRepository {
     return { ...order, items, payment: payment[0] };
   }
 
+  async findByOrderNumber(orderNumber: string) {
+    const [order] = await this.db
+      .select()
+      .from(orders)
+      .where(eq(orders.orderNumber, orderNumber));
+    if (!order) return undefined;
+    const [items, payment] = await Promise.all([
+      this.db
+        .select()
+        .from(orderItems)
+        .where(eq(orderItems.orderId, order.id)),
+      this.db.select().from(payments).where(eq(payments.orderId, order.id)),
+    ]);
+    return { ...order, items, payment: payment[0] };
+  }
+
   async list(
     pagination: PaginationDTO,
     filters: { userId?: string; status?: Order['status'] },

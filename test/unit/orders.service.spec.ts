@@ -62,14 +62,14 @@ describe('OrdersService', () => {
 
   it('rejects access to another user order', async () => {
     const service = new FindOrderByIdService({
-      findById: vi
+      findByOrderNumber: vi
         .fn()
         .mockResolvedValue({ id: 'order-id', userId: 'owner-id' }),
     } as never);
     await expect(
       service.execute(
         { id: 'other-id', role: UserRole.USER } as never,
-        'order-id',
+        'ORD-123',
       ),
     ).rejects.toMatchObject({ status: 403 });
   });
