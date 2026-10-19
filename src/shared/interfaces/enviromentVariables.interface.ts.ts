@@ -25,7 +25,11 @@ export interface EnviromentVariables {
     AWS_SECRET_ACCESS_KEY: string;
     AWS_S3_BUCKET: string;
     AWS_S3_PUBLIC_BASE_URL: string;
-    AWS_S3_PRESIGNED_URL_EXPIRES_SECONDS: number
+    AWS_S3_PRESIGNED_URL_EXPIRES_SECONDS: number,
+    MERCADO_PAGO_PUBLIC_KEY: string,
+    MERCADO_PAGO_ACCESS_TOKEN: string,
+    MERCADO_PAGO_WEBHOOK_SECRET: string,
+    MERCADO_PAGO_BASE_URL: string,
 }
 
 export const EnviromentSchema = z.object({
@@ -47,5 +51,9 @@ export const EnviromentSchema = z.object({
     AWS_S3_BUCKET: z.string().nonempty(),
     AWS_S3_PUBLIC_BASE_URL: z.url(),
     AWS_S3_PRESIGNED_URL_EXPIRES_SECONDS: z.coerce.number().min(1).max(65535).default(300),
+    MERCADO_PAGO_PUBLIC_KEY: z.string().nonempty(),
+    MERCADO_PAGO_ACCESS_TOKEN: z.string().nonempty(),
+    MERCADO_PAGO_WEBHOOK_SECRET: z.string().nonempty(),
+    MERCADO_PAGO_BASE_URL: z.string().nonempty(),
     APP_URL: z.url(),
 })

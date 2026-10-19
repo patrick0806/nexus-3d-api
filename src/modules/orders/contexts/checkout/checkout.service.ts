@@ -19,7 +19,10 @@ import {
   OrderRepository,
   PaymentRepository,
 } from '@shared/repository';
-import { FakePaymentProvider, FakeShippingProvider } from '@shared/providers';
+import {
+  MercadoPagoPaymentProvider,
+  FakeShippingProvider,
+} from '@shared/providers';
 import type { CheckoutDTO } from './checkout.schema';
 import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
 
@@ -32,7 +35,7 @@ export class CheckoutService {
     private readonly orderRepository: OrderRepository,
     private readonly paymentRepository: PaymentRepository,
     private readonly shippingProvider: FakeShippingProvider,
-    private readonly paymentProvider: FakePaymentProvider,
+    private readonly paymentProvider: MercadoPagoPaymentProvider,
     private readonly notificationMailer: OrderNotificationMailer,
   ) {}
 
@@ -152,6 +155,7 @@ export class CheckoutService {
     const providerPayment = await this.paymentProvider.createPayment({
       orderId: created.order.id,
       amount: totalAmount,
+      idempotencyKey,
       payment: data.payment,
     });
     const payment = await this.paymentRepository.updateProviderPayment(
@@ -165,7 +169,7 @@ export class CheckoutService {
         totalAmount,
       })
       .catch(() => undefined);
-    return { ...created.order, payment };
+    return { ...created.order, payment, paymentAction: providerPayment.action };
   }
 }
 

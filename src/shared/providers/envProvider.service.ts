@@ -26,6 +26,12 @@ export class EnvProviderService {
         publicUrl: string,
         presignedUrlTtl: number
     }
+    private mercadoPago: {
+        accessToken: string,
+        publicKey: string,
+        baseURL: string,
+        webhookSecret: string,
+    }
 
     constructor(private configService: ConfigService<EnviromentVariables>) {
         this.dbVariables = {
@@ -48,6 +54,12 @@ export class EnvProviderService {
             buket: this.configService.get('AWS_S3_BUCKET', { infer: true }),
             publicUrl: this.configService.get('AWS_S3_PUBLIC_BASE_URL', { infer: true }),
             presignedUrlTtl: this.configService.get('AWS_S3_PRESIGNED_URL_EXPIRES_SECONDS', { infer: true })
+        }
+        this.mercadoPago = {
+            accessToken: this.configService.get('MERCADO_PAGO_ACCESS_TOKEN', { infer: true }),
+            publicKey: this.configService.get('MERCADO_PAGO_PUBLIC_KEY', { infer: true }),
+            webhookSecret: this.configService.get('MERCADO_PAGO_WEBHOOK_SECRET', { infer: true }),
+            baseURL: this.configService.get('MERCADO_PAGO_BASE_URL', { infer: true })
         }
         this.env = this.configService.get('NODE_ENV');
         this.port = this.configService.get('PORT');
@@ -75,5 +87,9 @@ export class EnvProviderService {
 
     getS3() {
         return this.s3;
+    }
+
+    getMercadoPago() {
+        return this.mercadoPago;
     }
 }

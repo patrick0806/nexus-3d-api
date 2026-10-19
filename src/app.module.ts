@@ -19,6 +19,7 @@ import { AuthorizationModule } from '@nestjs/authorization';
 import { dbRelations } from '@config/database/schema/relations';
 import { ProductModule } from '@modules/products/products.module';
 import { OrdersModule } from '@modules/orders/orders.module';
+import { WebhooksModule } from '@modules/webhooks/webhooks.module';
 import { IdempotencyModule } from '@nestjs/idempotency';
 import { DrizzleIdempotencyStore } from '@shared/providers';
 
@@ -31,7 +32,7 @@ import { DrizzleIdempotencyStore } from '@shared/providers';
     DrizzleModule.forRoot({
       drizzle,
       connection: process.env.DATABASE_URL,
-      relations: dbRelations
+      relations: dbRelations,
     }),
     ThrottlerModule.forRoot([{ ttl: minutes(1), limit: 100 }]),
     MailModule.forRootAsync({
@@ -53,8 +54,12 @@ import { DrizzleIdempotencyStore } from '@shared/providers';
         absoluteTtl: '7d',
         idleTtl: '3d',
       },
-      emailVerification: { url: process.env.EMAIL_VERIFICATION_URL || 'http://localhost:3000/verify-email' },
-      passwordReset: { url: `${process.env.APP_URL}/reset-password` }
+      emailVerification: {
+        url:
+          process.env.EMAIL_VERIFICATION_URL ||
+          'http://localhost:3000/verify-email',
+      },
+      passwordReset: { url: `${process.env.APP_URL}/reset-password` },
     }),
     AuthorizationModule.forRoot(),
     AuthModule,
@@ -62,13 +67,14 @@ import { DrizzleIdempotencyStore } from '@shared/providers';
     ProductModule,
     UsersModule,
     OrdersModule,
+    WebhooksModule,
     RouterModule.register([
       { path: 'auth', module: AuthModule },
       { path: 'categories', module: CategoryModule },
       { path: 'products', module: ProductModule },
       { path: 'users', module: UsersModule },
       { path: 'orders', module: OrdersModule },
-    ])
+    ]),
   ],
   controllers: [],
   providers: [
@@ -77,4 +83,4 @@ import { DrizzleIdempotencyStore } from '@shared/providers';
     { provide: APP_GUARD, useClass: AuthThrottlerGuard },
   ],
 })
-export class AppModule { }
+export class AppModule {}

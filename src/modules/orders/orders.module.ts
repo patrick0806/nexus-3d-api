@@ -5,7 +5,11 @@ import {
   ProductRepository,
   ProductVariantRepository,
 } from '@shared/repository';
-import { FakePaymentProvider, FakeShippingProvider } from '@shared/providers';
+import {
+  EnvProviderService,
+  MercadoPagoPaymentProvider,
+  FakeShippingProvider,
+} from '@shared/providers';
 import { CheckoutController } from './contexts/checkout/checkout.controller';
 import { CheckoutService } from './contexts/checkout/checkout.service';
 import { QuoteShippingController } from './contexts/quoteShipping/quoteShipping.controller';
@@ -47,7 +51,8 @@ import { UsersRepository } from '@shared/repository';
     ProductVariantRepository,
     UsersRepository,
     FakeShippingProvider,
-    FakePaymentProvider,
+    EnvProviderService,
+    MercadoPagoPaymentProvider,
     OrderNotificationMailer,
     UserPolicy,
   ],
