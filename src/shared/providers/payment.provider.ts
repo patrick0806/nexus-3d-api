@@ -1,5 +1,5 @@
-import { BadGatewayException, Injectable } from '@nestjs/common';
-import { EnvProviderService } from './envProvider.service';
+import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
+import { InjectHttpClient, HttpClient } from '@nestjs/http-client';
 
 export type PaymentMethod = 'CARD' | 'PIX' | 'BOLETO';
 export interface CreatePaymentInput {
@@ -59,10 +59,14 @@ export type MercadoPagoPaymentResponse = {
 
 @Injectable()
 export class MercadoPagoPaymentProvider implements PaymentProvider {
-  constructor(private readonly envProvider: EnvProviderService) {}
+  private readonly logger = new Logger(MercadoPagoPaymentProvider.name);
+
+  constructor(
+    @InjectHttpClient('mercado-pago')
+    private readonly http: HttpClient,
+  ) { }
 
   async createPayment(input: CreatePaymentInput): Promise<CreatePaymentOutput> {
-    const mercadoPago = this.envProvider.getMercadoPago();
     const paymentMethodId =
       input.payment.paymentMethodId ??
       (input.payment.method === 'PIX' ? 'pix' : 'bolbradesco');
@@ -82,41 +86,43 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
         },
         ...(input.payerAddress
           ? {
-              address: {
-                zip_code: input.payerAddress.zipCode.replace(/\D/g, ''),
-                street_name: input.payerAddress.street,
-                street_number: input.payerAddress.number,
-                neighborhood: input.payerAddress.neighborhood,
-                city: input.payerAddress.city,
-                federal_unit: input.payerAddress.state,
-              },
-            }
+            address: {
+              zip_code: input.payerAddress.zipCode.replace(/\D/g, ''),
+              street_name: input.payerAddress.street,
+              street_number: input.payerAddress.number,
+              neighborhood: input.payerAddress.neighborhood,
+              city: input.payerAddress.city,
+              federal_unit: input.payerAddress.state,
+            },
+          }
           : {}),
       },
     };
 
-    let response: Response;
+    let response;
     try {
-      response = await fetch(`${mercadoPago.baseURL}/v1/payments`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${mercadoPago.accessToken}`,
-          'Content-Type': 'application/json',
-          'X-Idempotency-Key': input.idempotencyKey,
+      response = await this.http.post<MercadoPagoPaymentResponse>(
+        '/v1/payments',
+        {
+          json: payload,
+          headers: { 'X-Idempotency-Key': input.idempotencyKey },
         },
-        body: JSON.stringify(payload),
-      });
-    } catch {
+      );
+    } catch (error) {
+      this.logger.error('Mercado Pago request failed', error);
       throw new BadGatewayException('Mercado Pago is unavailable');
     }
 
-    const body = (await response
-      .json()
-      .catch(() => ({}))) as MercadoPagoPaymentResponse;
-    if (!response.ok && !body.id)
+    const body = response.data;
+    if (!response.ok || !body.id) {
+      this.logger.error('Mercado Pago rejected the payment request', {
+        status: response.status,
+        body,
+      });
       throw new BadGatewayException(
         'Mercado Pago rejected the payment request',
       );
+    }
 
     const transactionData = body.point_of_interaction?.transaction_data;
     return {
@@ -131,21 +137,28 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
   }
 
   async findPayment(paymentId: string): Promise<MercadoPagoPaymentResponse> {
-    const mercadoPago = this.envProvider.getMercadoPago();
-    const response = await fetch(
-      `${mercadoPago.baseURL}/v1/payments/${paymentId}`,
-      {
-        headers: { Authorization: `Bearer ${mercadoPago.accessToken}` },
-      },
-    );
-    const body = (await response
-      .json()
-      .catch(() => ({}))) as MercadoPagoPaymentResponse;
-    if (!response.ok || !body.id)
+    let response;
+    try {
+      response = await this.http.get<MercadoPagoPaymentResponse>(
+        '/v1/payments/:paymentId',
+        { params: { paymentId } },
+      );
+    } catch (error) {
+      this.logger.error('Mercado Pago payment lookup failed', error);
+      throw new BadGatewayException('Mercado Pago is unavailable');
+    }
+
+    if (!response.ok || !response.data.id) {
+      this.logger.error('Could not retrieve the Mercado Pago payment', {
+        status: response.status,
+        paymentId,
+        body: response.data,
+      });
       throw new BadGatewayException(
         'Could not retrieve the Mercado Pago payment',
       );
-    return body;
+    }
+    return response.data;
   }
 }
 

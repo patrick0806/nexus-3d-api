@@ -4,16 +4,18 @@ import {
   EnvProviderService,
   MercadoPagoPaymentProvider,
 } from '@shared/providers';
-import { MercadoPagoWebhookController } from '@modules/orders/contexts/webhook/mercadoPagoWebhook.controller';
-import { MercadoPagoWebhookService } from '@modules/orders/contexts/webhook/mercadoPagoWebhook.service';
+import { MercadoPagoHttpModule } from '@shared/providers/mercado-pago-http.module';
+import { MercadoPagoWebhookController } from '@modules/webhooks/contexts/mercado-pago/mercadoPagoWebhook.controller';
+import { MercadoPagoWebhookService } from '@modules/webhooks/contexts/mercado-pago/mercadoPagoWebhook.service';
 
 @Module({
+  imports: [MercadoPagoHttpModule],
   controllers: [MercadoPagoWebhookController],
   providers: [
+    EnvProviderService,
     MercadoPagoWebhookService,
     MercadoPagoPaymentProvider,
-    EnvProviderService,
     PaymentRepository,
   ],
 })
-export class WebhooksModule {}
+export class WebhooksModule { }

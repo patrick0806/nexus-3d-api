@@ -57,6 +57,16 @@ $ pnpm run test:e2e
 $ pnpm run test:cov
 ```
 
+## Popular dados de teste
+
+Depois de aplicar as migrations, execute:
+
+```bash
+$ pnpm run db:seed
+```
+
+O seed é idempotente e cria 5 categorias e 20 produtos 3D, com variantes, categorias e URLs externas de imagens usadas apenas como placeholders de desenvolvimento.
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

@@ -6,10 +6,10 @@ import {
   ProductVariantRepository,
 } from '@shared/repository';
 import {
-  EnvProviderService,
   MercadoPagoPaymentProvider,
   FakeShippingProvider,
 } from '@shared/providers';
+import { MercadoPagoHttpModule } from '@shared/providers/mercado-pago-http.module';
 import { CheckoutController } from './contexts/checkout/checkout.controller';
 import { CheckoutService } from './contexts/checkout/checkout.service';
 import { QuoteShippingController } from './contexts/quoteShipping/quoteShipping.controller';
@@ -28,6 +28,7 @@ import { UpdateTrackingService } from './contexts/updateTracking/updateTracking.
 import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
 import { UsersRepository } from '@shared/repository';
 @Module({
+  imports: [MercadoPagoHttpModule],
   controllers: [
     CheckoutController,
     QuoteShippingController,
@@ -51,7 +52,6 @@ import { UsersRepository } from '@shared/repository';
     ProductVariantRepository,
     UsersRepository,
     FakeShippingProvider,
-    EnvProviderService,
     MercadoPagoPaymentProvider,
     OrderNotificationMailer,
     UserPolicy,
