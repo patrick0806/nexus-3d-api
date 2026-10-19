@@ -156,6 +156,14 @@ export class CheckoutService {
       orderId: created.order.id,
       amount: totalAmount,
       idempotencyKey,
+      payerAddress: {
+        zipCode: data.shippingAddress.zipCode,
+        street: data.shippingAddress.street,
+        number: data.shippingAddress.number,
+        neighborhood: data.shippingAddress.neighborhood,
+        city: data.shippingAddress.city,
+        state: data.shippingAddress.state,
+      },
       payment: data.payment,
     });
     const payment = await this.paymentRepository.updateProviderPayment(

@@ -6,6 +6,14 @@ export interface CreatePaymentInput {
   orderId: string;
   amount: string;
   idempotencyKey: string;
+  payerAddress?: {
+    zipCode: string;
+    street: string;
+    number: string;
+    neighborhood: string;
+    city: string;
+    state: string;
+  };
   payment: {
     method: PaymentMethod;
     token?: string;
@@ -72,6 +80,18 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
           type: document.length > 11 ? 'CNPJ' : 'CPF',
           number: document,
         },
+        ...(input.payerAddress
+          ? {
+              address: {
+                zip_code: input.payerAddress.zipCode.replace(/\D/g, ''),
+                street_name: input.payerAddress.street,
+                street_number: input.payerAddress.number,
+                neighborhood: input.payerAddress.neighborhood,
+                city: input.payerAddress.city,
+                federal_unit: input.payerAddress.state,
+              },
+            }
+          : {}),
       },
     };
 
