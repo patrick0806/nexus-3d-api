@@ -37,7 +37,7 @@ export class CheckoutService {
     private readonly shippingProvider: FakeShippingProvider,
     private readonly paymentProvider: MercadoPagoPaymentProvider,
     private readonly notificationMailer: OrderNotificationMailer,
-  ) {}
+  ) { }
 
   async execute(
     userId: string,
@@ -142,7 +142,7 @@ export class CheckoutService {
       const payment = await this.paymentRepository.create(
         {
           orderId: order.id,
-          provider: 'FAKE',
+          provider: 'MERCADO_PAGO',
           method: data.payment.method,
           installments: data.payment.installments,
           amount: totalAmount,
