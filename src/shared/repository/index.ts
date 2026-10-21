@@ -7,3 +7,4 @@ export { ProductCategoryRepository } from './productCategory.repository';
 export { OrderRepository } from './order.repository';
 export { PaymentRepository } from './payment.repository';
 export { CouponRepository } from './coupon.repository';
+export { WebhookEventRepository } from './webhookEvent.repository';

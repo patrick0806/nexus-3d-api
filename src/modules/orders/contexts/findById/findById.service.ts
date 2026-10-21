@@ -16,7 +16,6 @@ export class FindOrderByIdService {
         `Order with number: ${orderNumber} not found`,
       );
     if (order.userId !== user.id && user.role !== UserRole.ADMIN) {
-      console.log(order.userId, user.id, user.role)
       throw new ForbiddenException('You cannot access this order');
     }
     return order;

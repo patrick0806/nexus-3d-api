@@ -2,9 +2,9 @@ import 'dotenv/config';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { FileTemplateEngine, LogMailTransport, MailModule } from '@nestjs/mail';
+import { FileTemplateEngine, LogMailTransport, MailModule, ResendTransport } from '@nestjs/mail';
 import { ThrottlerModule, minutes } from '@nestjs/throttler';
-import { EnviromentSchema } from '@shared/interfaces';
+import { EnviromentSchema, EnviromentStage } from '@shared/interfaces';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { AuthModule } from '@modules/auth/auth.module';
@@ -38,11 +38,14 @@ import { DrizzleIdempotencyStore } from '@shared/providers';
     ThrottlerModule.forRoot([{ ttl: minutes(1), limit: 100 }]),
     MailModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: () => ({
-        from: 'noreply@yourapp.com',
-        transport: new LogMailTransport(),
+      useFactory: (configService: ConfigService) => ({
+        from: configService.getOrThrow<string>('MAIL_FROM'),
+        transport: configService.getOrThrow<string>('NODE_ENV') === EnviromentStage.DEVELOPMENT ? new LogMailTransport() : new ResendTransport({
+          apiKey: configService.getOrThrow<string>('RESEND_API_KEY'),
+        }),
         templates: new FileTemplateEngine({
           dir: join(process.cwd(), 'src/shared/mail/templates'),
+          layout: 'layout',
         }),
       }),
     }),
@@ -86,4 +89,4 @@ import { DrizzleIdempotencyStore } from '@shared/providers';
     { provide: APP_GUARD, useClass: AuthThrottlerGuard },
   ],
 })
-export class AppModule {}
+export class AppModule { }

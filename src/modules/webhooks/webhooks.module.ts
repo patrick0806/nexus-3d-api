@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { PaymentRepository } from '@shared/repository';
+import { OrderRepository, PaymentRepository, UsersRepository, WebhookEventRepository } from '@shared/repository';
+import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
 import {
   EnvProviderService,
   MercadoPagoPaymentProvider,
@@ -16,6 +17,10 @@ import { MercadoPagoWebhookService } from '@modules/webhooks/contexts/mercado-pa
     MercadoPagoWebhookService,
     MercadoPagoPaymentProvider,
     PaymentRepository,
+    WebhookEventRepository,
+    OrderRepository,
+    UsersRepository,
+    OrderNotificationMailer,
   ],
 })
 export class WebhooksModule { }

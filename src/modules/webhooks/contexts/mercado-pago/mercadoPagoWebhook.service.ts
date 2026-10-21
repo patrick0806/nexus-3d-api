@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -9,7 +10,8 @@ import {
   MercadoPagoPaymentProvider,
   mapMercadoPagoStatus,
 } from '@shared/providers';
-import { PaymentRepository } from '@shared/repository';
+import { OrderRepository, PaymentRepository, UsersRepository, WebhookEventRepository } from '@shared/repository';
+import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
 
 @Injectable()
 export class MercadoPagoWebhookService {
@@ -17,6 +19,10 @@ export class MercadoPagoWebhookService {
     private readonly envProvider: EnvProviderService,
     private readonly paymentProvider: MercadoPagoPaymentProvider,
     private readonly paymentRepository: PaymentRepository,
+    private readonly webhookEventRepository: WebhookEventRepository,
+    private readonly orderRepository: OrderRepository,
+    private readonly usersRepository: UsersRepository,
+    private readonly notificationMailer: OrderNotificationMailer,
   ) {}
 
   async execute(input: {
@@ -26,34 +32,54 @@ export class MercadoPagoWebhookService {
     type?: string;
   }) {
     this.validateSignature(input);
-    if (input.type && input.type !== 'payment') return { received: true };
-    if (!input.paymentId) throw new BadRequestException('Missing payment id');
+    if (!input.requestId || !input.paymentId) throw new BadRequestException('Missing webhook identity');
 
-    const payment = await this.paymentRepository.findByProviderPaymentId(
+    const claimed = await this.webhookEventRepository.claim(
+      'MERCADO_PAGO',
+      input.requestId,
       input.paymentId,
+      input.type,
     );
-    if (!payment) return { received: true };
+    if (!claimed.claimed) return { received: true, duplicate: true };
 
-    const providerPayment = await this.paymentProvider.findPayment(
-      input.paymentId,
-    );
-    if (String(providerPayment.id) !== payment.providerPaymentId)
-      throw new BadRequestException(
-        'Payment id does not match the notification',
+    try {
+      if (input.type && input.type !== 'payment') {
+        await this.webhookEventRepository.markProcessed(claimed.event.id);
+        return { received: true };
+      }
+
+      const payment = await this.paymentRepository.findByProviderPaymentId(input.paymentId);
+      if (!payment) {
+        throw new ServiceUnavailableException('Payment is not registered locally yet');
+      }
+
+      const providerPayment = await this.paymentProvider.findPayment(input.paymentId);
+      if (String(providerPayment.id) !== payment.providerPaymentId)
+        throw new BadRequestException('Payment id does not match the notification');
+      if (Number(providerPayment.transaction_amount ?? 0) !== Number(payment.amount))
+        throw new BadRequestException('Payment amount does not match the order');
+
+      const status = mapMercadoPagoStatus(providerPayment.status);
+      await this.paymentRepository.updateFromWebhook(payment.id, payment.orderId, status, providerPayment.status_detail);
+      if (status === 'PAID' && payment.status !== 'PAID') {
+        const order = await this.orderRepository.findById(payment.orderId);
+        const user = order ? await this.usersRepository.findById(order.userId) : undefined;
+        if (order && user) {
+          void this.notificationMailer.send(user.email, 'paid', {
+            orderNumber: order.orderNumber,
+            totalAmount: order.totalAmount,
+          }).catch(() => undefined);
+        }
+      }
+      await this.webhookEventRepository.markProcessed(claimed.event.id);
+      return { received: true };
+    } catch (error) {
+      await this.webhookEventRepository.markFailed(
+        claimed.event.id,
+        error instanceof Error ? error.message : 'Webhook processing failed',
       );
-    if (
-      Number(providerPayment.transaction_amount ?? 0) !== Number(payment.amount)
-    )
-      throw new BadRequestException('Payment amount does not match the order');
-
-    const status = mapMercadoPagoStatus(providerPayment.status);
-    await this.paymentRepository.updateFromWebhook(
-      payment.id,
-      payment.orderId,
-      status,
-      providerPayment.status_detail,
-    );
-    return { received: true };
+      throw error;
+    }
   }
 
   private validateSignature(input: {
@@ -73,6 +99,10 @@ export class MercadoPagoWebhookService {
     const receivedHash = values.get('v1');
     if (!timestamp || !receivedHash)
       throw new UnauthorizedException('Invalid Mercado Pago signature');
+
+    const timestampSeconds = Number(timestamp);
+    if (!Number.isFinite(timestampSeconds) || Math.abs(Date.now() / 1000 - timestampSeconds) > 300)
+      throw new UnauthorizedException('Expired Mercado Pago signature');
 
     const manifest = `id:${input.paymentId};request-id:${input.requestId};ts:${timestamp};`;
     const expectedHash = createHmac(

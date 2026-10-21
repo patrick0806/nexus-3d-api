@@ -19,6 +19,7 @@ export interface EnviromentVariables {
     DATABASE_PASSWORD: string;
     DATABASE_NAME: string;
     RESEND_API_KEY: string;
+    MAIL_FROM: string;
     APP_URL: string;
     AWS_REGION: string;
     AWS_ACCESS_KEY_ID: string;
@@ -45,6 +46,7 @@ export const EnviromentSchema = z.object({
     DATABASE_PASSWORD: z.string().min(6).max(100),
     DATABASE_NAME: z.string().min(2).max(100),
     RESEND_API_KEY: z.string().min(10).max(100),
+    MAIL_FROM: z.string().min(3).max(255),
     AWS_REGION: z.string().default('15m'),
     AWS_ACCESS_KEY_ID: z.string().nonempty(),
     AWS_SECRET_ACCESS_KEY: z.string().nonempty(),

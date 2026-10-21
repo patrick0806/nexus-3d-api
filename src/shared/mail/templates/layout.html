@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus 3D</title>
+    <style>
+      body, table, td { margin: 0; padding: 0; }
+      body { width: 100% !important; background: #1f252d; color: #f0eee9; font-family: Arial, Helvetica, sans-serif; -webkit-text-size-adjust: 100%; }
+      table { border-spacing: 0; border-collapse: collapse; }
+      a { color: #65d8d0; }
+      .email-body { width: 100%; background: #1f252d; }
+      .email-shell { width: 100%; max-width: 640px; margin: 0 auto; }
+      .email-header { padding: 32px 24px 24px; text-align: center; }
+      .brand { color: #f0eee9; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 700; letter-spacing: 3px; text-decoration: none; }
+      .brand-accent { color: #65d8d0; }
+      .email-main { padding: 0 16px 32px; }
+      .email-card { border: 1px solid #46515b; border-radius: 16px; background: #29323b; }
+      .email-content { padding: 40px; }
+      .eyebrow { margin: 0 0 12px; color: #65d8d0; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+      .title { margin: 0; color: #f0eee9; font-family: Georgia, 'Times New Roman', serif; font-size: 30px; line-height: 1.2; }
+      .lead, .text { color: #aab2ba; line-height: 1.65; }
+      .lead { margin: 18px 0 0; font-size: 16px; }
+      .text { margin: 20px 0 0; font-size: 14px; }
+      .text strong { color: #f0eee9; }
+      .button-wrap { padding: 28px 0 4px; text-align: center; }
+      .button { display: inline-block; padding: 15px 22px; border-radius: 8px; background: #65d8d0; color: #15333a !important; font-size: 14px; font-weight: 700; text-decoration: none; }
+      .summary { width: 100%; margin-top: 28px; border: 1px solid #46515b; border-radius: 10px; background: #303a44; }
+      .summary td { padding: 13px 16px; border-bottom: 1px solid #46515b; color: #aab2ba; font-size: 13px; }
+      .summary tr:last-child td { border-bottom: 0; }
+      .summary td:last-child { color: #f0eee9; font-weight: 700; text-align: right; }
+      .total td { color: #65d8d0; font-size: 16px; }
+      .status { margin-top: 28px; padding: 16px; border: 1px solid #3b8060; border-radius: 10px; background: #213b32; color: #f0eee9; font-size: 14px; line-height: 1.5; }
+      .status-danger { border-color: #8b4a3d; background: #3c2826; }
+      .status-label { display: block; margin-bottom: 5px; color: #79d49a; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+      .status-danger .status-label { color: #ed765c; }
+      .email-footer { padding: 0 24px 36px; color: #aab2ba; font-size: 12px; line-height: 1.7; text-align: center; }
+      .email-footer a { color: #65d8d0; }
+      @media screen and (max-width: 600px) { .email-content { padding: 28px 22px; } .title { font-size: 26px; } .button { display: block; } }
+    </style>
+  </head>
+  <body>
+    <div style="display:none!important;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;">Nexus 3D</div>
+    <table role="presentation" class="email-body" width="100%"><tr><td>
+      <table role="presentation" class="email-shell" width="100%">
+        <tr><td class="email-header"><span class="brand">NEXUS <span class="brand-accent">3D</span></span></td></tr>
+        <tr><td class="email-main"><table role="presentation" class="email-card" width="100%"><tr><td class="email-content">{{{ body }}}</td></tr></table></td></tr>
+        <tr><td class="email-footer">Este é um e-mail automático da Nexus 3D.<br>Se precisar de ajuda, responda a esta mensagem.</td></tr>
+      </table>
+    </td></tr></table>
+  </body>
+</html>

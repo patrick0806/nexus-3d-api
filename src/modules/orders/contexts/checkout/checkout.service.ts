@@ -191,25 +191,50 @@ export class CheckoutService {
       return { order, payment };
     });
 
-    const providerPayment = await this.paymentProvider.createPayment({
-      orderId: created.order.id,
-      amount: totalAmount,
-      idempotencyKey,
-      payerAddress: {
-        zipCode: data.shippingAddress.zipCode,
-        street: data.shippingAddress.street,
-        number: data.shippingAddress.number,
-        neighborhood: data.shippingAddress.neighborhood,
-        city: data.shippingAddress.city,
-        state: data.shippingAddress.state,
-      },
-      payment: data.payment,
-    });
-    const payment = await this.paymentRepository.updateProviderPayment(
-      created.payment.id,
-      providerPayment.providerPaymentId,
-      providerPayment.status,
-    );
+    let providerPayment;
+    try {
+      providerPayment = await this.paymentProvider.createPayment({
+        orderId: created.order.id,
+        amount: totalAmount,
+        idempotencyKey,
+        payerAddress: {
+          zipCode: data.shippingAddress.zipCode,
+          street: data.shippingAddress.street,
+          number: data.shippingAddress.number,
+          neighborhood: data.shippingAddress.neighborhood,
+          city: data.shippingAddress.city,
+          state: data.shippingAddress.state,
+        },
+        payment: data.payment,
+      });
+    } catch (error) {
+      await this.paymentRepository.markCreationFailed(
+        created.payment.id,
+        created.order.id,
+        error instanceof Error ? error.message : 'Payment provider request failed',
+      );
+      throw error;
+    }
+    let payment;
+    try {
+      payment = await this.paymentRepository.updateProviderPayment(
+        created.payment.id,
+        providerPayment.providerPaymentId,
+        providerPayment.status,
+      );
+    } catch (error) {
+      // The provider accepted the payment. Retry the local association once;
+      // the webhook remains the final recovery path if the database is down.
+      try {
+        payment = await this.paymentRepository.updateProviderPayment(
+          created.payment.id,
+          providerPayment.providerPaymentId,
+          providerPayment.status,
+        );
+      } catch {
+        throw error;
+      }
+    }
     void this.notificationMailer
       .send(userEmail, 'created', {
         orderNumber: created.order.orderNumber,

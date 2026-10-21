@@ -2,7 +2,10 @@ import { Controller, Headers, Post, Query } from '@nestjs/common';
 import { Can } from '@nestjs/authorization';
 import { MercadoPagoWebhookService } from './mercadoPagoWebhook.service';
 import { Public } from '@nestjs/authentication';
+import { API_TAGS } from '@shared/constants';
+import { ApiTags } from '@nestjs/swagger';
 
+@ApiTags(API_TAGS.WEBHOOKS)
 @Public()
 @Controller('webhooks/mercado-pago')
 export class MercadoPagoWebhookController {
