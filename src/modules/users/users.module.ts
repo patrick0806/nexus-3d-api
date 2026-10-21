@@ -5,17 +5,21 @@ import { MeController } from './contexts/me/me.controller';
 import { AdminPolicy, UserPolicy } from '@shared/polices';
 import { ListUsersController } from './contexts/list/list.controller';
 import { ListUsersService } from './contexts/list/list.service';
+import { UpdateUserController } from './contexts/update/update.controller';
+import { UpdateUserService } from './contexts/update/update.service';
 
 @Module({
     controllers: [
         MeController,
-        ListUsersController
+        ListUsersController,
+        UpdateUserController,
     ],
     providers: [
         UserPolicy,
         AdminPolicy,
         UsersRepository,
-        ListUsersService
+        ListUsersService,
+        UpdateUserService,
     ],
 })
 export class UsersModule { }

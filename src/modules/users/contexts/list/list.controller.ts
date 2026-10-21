@@ -13,7 +13,7 @@ import { userSchema } from '@shared/dtos/user.dto';
 export class ListUsersController {
     constructor(private service: ListUsersService) { }
 
-    @ApiOperation({ summary: 'List products' })
+    @ApiOperation({ summary: 'List users' })
     @ApiOkResponse({ standardSchema: PaginatedResponseSchema(userSchema) })
     @Can(AdminPolicy, 'manage')
     @Get()
