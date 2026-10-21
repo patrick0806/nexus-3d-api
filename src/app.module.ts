@@ -23,6 +23,7 @@ import { CouponsModule } from '@modules/coupons/coupons.module';
 import { WebhooksModule } from '@modules/webhooks/webhooks.module';
 import { IdempotencyModule } from '@nestjs/idempotency';
 import { DrizzleIdempotencyStore } from '@shared/providers';
+import { HealthModule } from '@modules/health/health.module';
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { DrizzleIdempotencyStore } from '@shared/providers';
     OrdersModule,
     CouponsModule,
     WebhooksModule,
+    HealthModule,
     RouterModule.register([
       { path: 'auth', module: AuthModule },
       { path: 'categories', module: CategoryModule },

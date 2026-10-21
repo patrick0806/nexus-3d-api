@@ -15,6 +15,7 @@ import { LogResponseInterceptor } from '@shared/interceptors/logResponseIntercep
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
 
+  app.enableShutdownHooks();
   app.setGlobalPrefix('/api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
 
