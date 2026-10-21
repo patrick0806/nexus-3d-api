@@ -61,8 +61,7 @@ import { HealthModule } from '@modules/health/health.module';
       },
       emailVerification: {
         url:
-          process.env.EMAIL_VERIFICATION_URL ||
-          'http://localhost:3000/verify-email',
+          process.env.APP_URL + "/verify-email"
       },
       passwordReset: { url: `${process.env.APP_URL}/reset-password` },
     }),
