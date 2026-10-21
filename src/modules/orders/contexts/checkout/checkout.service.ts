@@ -18,6 +18,7 @@ import {
   ProductVariantRepository,
   OrderRepository,
   PaymentRepository,
+  CouponRepository,
 } from '@shared/repository';
 import {
   MercadoPagoPaymentProvider,
@@ -34,10 +35,11 @@ export class CheckoutService {
     private readonly variantRepository: ProductVariantRepository,
     private readonly orderRepository: OrderRepository,
     private readonly paymentRepository: PaymentRepository,
+    private readonly couponRepository: CouponRepository,
     private readonly shippingProvider: FakeShippingProvider,
     private readonly paymentProvider: MercadoPagoPaymentProvider,
     private readonly notificationMailer: OrderNotificationMailer,
-  ) { }
+  ) {}
 
   async execute(
     userId: string,
@@ -79,8 +81,12 @@ export class CheckoutService {
         throw new ConflictException(
           'One or more selected products are unavailable',
         );
-      const unitPrice =
-        Number(variant.price) * (1 - Number(variant.discount || 0) / 100);
+      const listPrice = Number(variant.price);
+      const variantDiscount =
+        variant.discountType === 'FIXED'
+          ? Number(variant.discount || 0)
+          : (listPrice * Number(variant.discount || 0)) / 100;
+      const unitPrice = Math.max(0, listPrice - variantDiscount);
       items.push({
         variantId: variant.id,
         productId: product.id,
@@ -102,10 +108,41 @@ export class CheckoutService {
         0,
       ),
     );
-    const discountAmount = money(Number(grossSubtotal) - Number(subtotal));
-    const totalAmount = money(Number(subtotal) + Number(shippingQuote.amount));
+    const variantDiscountAmount = Number(grossSubtotal) - Number(subtotal);
+    let coupon;
+    let couponDiscount = 0;
+    if (data.couponCode) {
+      coupon = await this.couponRepository.findValid(data.couponCode, subtotal);
+      if (!coupon)
+        throw new BadRequestException(
+          'Coupon is invalid, expired, inactive, or unavailable',
+        );
+      couponDiscount =
+        coupon.discountType === 'FIXED'
+          ? Math.min(Number(subtotal), Number(coupon.discountValue))
+          : Math.min(
+              Number(subtotal),
+              (Number(subtotal) * Number(coupon.discountValue)) / 100,
+            );
+    }
+    const discountAmount = money(variantDiscountAmount + couponDiscount);
+    const totalAmount = money(
+      Number(subtotal) - couponDiscount + Number(shippingQuote.amount),
+    );
 
     const created = await this.db.transaction(async (tx) => {
+      if (coupon) {
+        const validCoupon = await this.couponRepository.findValid(
+          coupon.code,
+          subtotal,
+          tx,
+        );
+        if (
+          !validCoupon ||
+          !(await this.couponRepository.incrementUsage(validCoupon.id, tx))
+        )
+          throw new BadRequestException('Coupon is no longer available');
+      }
       const order = await this.orderRepository.create(
         {
           orderNumber: `ORD-${Date.now()}-${Math.floor(Math.random() * 10000)
@@ -114,6 +151,8 @@ export class CheckoutService {
           userId,
           subtotal,
           discountAmount,
+          couponCode: coupon?.code ?? null,
+          couponDiscountAmount: money(couponDiscount),
           shippingAmount: shippingQuote.amount,
           totalAmount,
           shippingMethod: shippingQuote.method,

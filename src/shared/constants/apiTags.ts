@@ -5,4 +5,5 @@ export const API_TAGS = {
   USERS: 'Users',
   PRODUCTS: 'Products',
   ORDERS: 'Orders',
+  COUPONS: 'Coupons'
 };

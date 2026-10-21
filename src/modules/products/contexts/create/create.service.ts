@@ -1,121 +1,154 @@
-import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
-import { InjectDrizzle } from "@nestjs/drizzle";
 import {
-    CategoryRepository,
-    ProductCategoryRepository,
-    ProductRepository,
-    ProductVariantRepository
-} from "@shared/repository";
-import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import type { CreateProductDTO } from "./create.schema";
-import type { ProductDTO } from "@shared/dtos";
-import { slugfy } from "@shared/utils";
-import { ProductStatus } from "@config/database/schema";
-import type { dbRelations } from "@config/database/schema/relations";
-import { randomUUID } from "node:crypto";
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import {
+  CategoryRepository,
+  ProductCategoryRepository,
+  ProductRepository,
+  ProductVariantRepository,
+} from '@shared/repository';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { CreateProductDTO } from './create.schema';
+import type { ProductDTO } from '@shared/dtos';
+import { slugfy } from '@shared/utils';
+import { ProductStatus } from '@config/database/schema';
+import type { dbRelations } from '@config/database/schema/relations';
+import { randomUUID } from 'node:crypto';
 
 @Injectable()
 export class CreateProductService {
-    constructor(
-        @InjectDrizzle()
-        private db: NodePgDatabase<typeof dbRelations>,
-        private productRepository: ProductRepository,
-        private variantRepository: ProductVariantRepository,
-        private categoryRepository: CategoryRepository,
-        private pcRepository: ProductCategoryRepository
-    ) { }
+  constructor(
+    @InjectDrizzle()
+    private db: NodePgDatabase<typeof dbRelations>,
+    private productRepository: ProductRepository,
+    private variantRepository: ProductVariantRepository,
+    private categoryRepository: CategoryRepository,
+    private pcRepository: ProductCategoryRepository,
+  ) {}
 
-    async execute(data: CreateProductDTO): Promise<ProductDTO> {
-        let createdId: string;
-        const attributes = data.attributes ?? {};
-        const slug = slugfy(data.name);
-        const alreadyExist = await this.productRepository.findBySlug(slug);
-        if (alreadyExist) {
-            throw new ConflictException(`Product with this ${slug} already exists`)
-        }
-
-        const category = await this.categoryRepository.findById(data.categoryId);
-        if (!category) {
-            throw new BadRequestException(`Invalid category id`)
-        }
-
-        const { productSku, variantSku } = await this.generateUniqueSkus(
-            data.name,
-            attributes,
-            1,
-        );
-
-        await this.db.transaction(async tx => {
-            const product = await this.productRepository.create({
-                name: data.name,
-                slug,
-                status: data.status || ProductStatus.ARCHIVED,
-                description: data.description,
-                sku: productSku,
-            }, tx)
-            createdId = product.id
-
-            await this.pcRepository.create({ productId: product.id, categoryId: category.id }, tx)
-            await this.variantRepository.create({
-                name: data.name,
-                status: data.status || ProductStatus.ARCHIVED,
-                description: data.description,
-                sku: variantSku,
-                productId: product.id,
-                price: data.price.toFixed(2),
-                stock: data.stock,
-                discount: data.discount,
-                attributes,
-            }, tx)
-        })
-
-        return this.productRepository.findById(createdId);
+  async execute(data: CreateProductDTO): Promise<ProductDTO> {
+    let createdId: string;
+    const attributes = data.attributes ?? {};
+    const slug = slugfy(data.name);
+    const alreadyExist = await this.productRepository.findBySlug(slug);
+    if (alreadyExist) {
+      throw new ConflictException(`Product with this ${slug} already exists`);
     }
 
-    private async generateUniqueSkus(
-        productName: string,
-        attributes: Record<string, string>,
-        variationNumber: number,
-    ): Promise<{ productSku: string; variantSku: string }> {
-        const productPrefix = slugfy(productName)
-            .replace(/[^a-zA-Z0-9]+/g, '-')
-            .replace(/^-|-$/g, '')
-            .toUpperCase() || 'PRODUCT';
-
-        for (let attempt = 1; attempt <= 3; attempt++) {
-            const productSku = `${productPrefix}-${randomUUID().slice(0, 8).toUpperCase()}${attempt > 1 ? `-${attempt}` : ''}`;
-            const variantSku = this.buildVariantSku(productSku, attributes, variationNumber);
-
-            const [productExists, variantExists] = await Promise.all([
-                this.productRepository.findBySku(productSku),
-                this.variantRepository.findBySku(productSku),
-            ]);
-            const [variantProductExists, variantSkuExists] = await Promise.all([
-                this.productRepository.findBySku(variantSku),
-                this.variantRepository.findBySku(variantSku),
-            ]);
-
-            if (!productExists && !variantExists && !variantProductExists && !variantSkuExists) {
-                return { productSku, variantSku };
-            }
-        }
-
-        throw new ConflictException('Could not generate unique product SKU after 3 attempts');
+    const category = await this.categoryRepository.findById(data.categoryId);
+    if (!category) {
+      throw new BadRequestException(`Invalid category id`);
     }
 
-    private buildVariantSku(
-        productSku: string,
-        attributes: Record<string, string>,
-        variationNumber: number,
-    ): string {
-        const attributeParts = Object.entries(attributes)
-            .sort(([firstKey], [secondKey]) => firstKey.localeCompare(secondKey))
-            .flatMap(([key, value]) => [key, value])
-            .map((part) => slugfy(part).replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase())
-            .filter(Boolean);
+    const { productSku, variantSku } = await this.generateUniqueSkus(
+      data.name,
+      attributes,
+      1,
+    );
 
-        return attributeParts.length > 0
-            ? `${productSku}-${attributeParts.join('-')}`
-            : `${productSku}-${variationNumber}`;
+    await this.db.transaction(async (tx) => {
+      const product = await this.productRepository.create(
+        {
+          name: data.name,
+          slug,
+          status: data.status || ProductStatus.ARCHIVED,
+          description: data.description,
+          sku: productSku,
+        },
+        tx,
+      );
+      createdId = product.id;
+
+      await this.pcRepository.create(
+        { productId: product.id, categoryId: category.id },
+        tx,
+      );
+      await this.variantRepository.create(
+        {
+          name: data.name,
+          status: data.status || ProductStatus.ARCHIVED,
+          description: data.description,
+          sku: variantSku,
+          productId: product.id,
+          price: data.price.toFixed(2),
+          stock: data.stock,
+          discount: data.discount as unknown as string,
+          ...(data.discountType !== undefined
+            ? { discountType: data.discountType }
+            : {}),
+          attributes,
+        },
+        tx,
+      );
+    });
+
+    return this.productRepository.findById(createdId);
+  }
+
+  private async generateUniqueSkus(
+    productName: string,
+    attributes: Record<string, string>,
+    variationNumber: number,
+  ): Promise<{ productSku: string; variantSku: string }> {
+    const productPrefix =
+      slugfy(productName)
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .toUpperCase() || 'PRODUCT';
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const productSku = `${productPrefix}-${randomUUID().slice(0, 8).toUpperCase()}${attempt > 1 ? `-${attempt}` : ''}`;
+      const variantSku = this.buildVariantSku(
+        productSku,
+        attributes,
+        variationNumber,
+      );
+
+      const [productExists, variantExists] = await Promise.all([
+        this.productRepository.findBySku(productSku),
+        this.variantRepository.findBySku(productSku),
+      ]);
+      const [variantProductExists, variantSkuExists] = await Promise.all([
+        this.productRepository.findBySku(variantSku),
+        this.variantRepository.findBySku(variantSku),
+      ]);
+
+      if (
+        !productExists &&
+        !variantExists &&
+        !variantProductExists &&
+        !variantSkuExists
+      ) {
+        return { productSku, variantSku };
+      }
     }
+
+    throw new ConflictException(
+      'Could not generate unique product SKU after 3 attempts',
+    );
+  }
+
+  private buildVariantSku(
+    productSku: string,
+    attributes: Record<string, string>,
+    variationNumber: number,
+  ): string {
+    const attributeParts = Object.entries(attributes)
+      .sort(([firstKey], [secondKey]) => firstKey.localeCompare(secondKey))
+      .flatMap(([key, value]) => [key, value])
+      .map((part) =>
+        slugfy(part)
+          .replace(/[^a-zA-Z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .toUpperCase(),
+      )
+      .filter(Boolean);
+
+    return attributeParts.length > 0
+      ? `${productSku}-${attributeParts.join('-')}`
+      : `${productSku}-${variationNumber}`;
+  }
 }

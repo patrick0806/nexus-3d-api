@@ -19,6 +19,7 @@ import { AuthorizationModule } from '@nestjs/authorization';
 import { dbRelations } from '@config/database/schema/relations';
 import { ProductModule } from '@modules/products/products.module';
 import { OrdersModule } from '@modules/orders/orders.module';
+import { CouponsModule } from '@modules/coupons/coupons.module';
 import { WebhooksModule } from '@modules/webhooks/webhooks.module';
 import { IdempotencyModule } from '@nestjs/idempotency';
 import { DrizzleIdempotencyStore } from '@shared/providers';
@@ -67,6 +68,7 @@ import { DrizzleIdempotencyStore } from '@shared/providers';
     ProductModule,
     UsersModule,
     OrdersModule,
+    CouponsModule,
     WebhooksModule,
     RouterModule.register([
       { path: 'auth', module: AuthModule },
@@ -74,6 +76,7 @@ import { DrizzleIdempotencyStore } from '@shared/providers';
       { path: 'products', module: ProductModule },
       { path: 'users', module: UsersModule },
       { path: 'orders', module: OrdersModule },
+      { path: 'coupons', module: CouponsModule },
     ]),
   ],
   controllers: [],

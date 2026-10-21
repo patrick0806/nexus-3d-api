@@ -11,8 +11,36 @@ import {
   text,
   index,
   unique,
+  boolean,
 } from 'drizzle-orm/pg-core';
 import { users } from './user';
+import { discountType } from './product';
+
+export const coupons = pgTable('coupons', {
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  code: varchar('code', { length: 50 }).notNull().unique(),
+  discountType: discountType('discount_type').notNull(),
+  discountValue: numeric('discount_value', {
+    precision: 10,
+    scale: 2,
+  }).notNull(),
+  minimumSubtotal: numeric('minimum_subtotal', { precision: 12, scale: 2 })
+    .notNull()
+    .default('0.00'),
+  maxUses: integer('max_uses'),
+  usedCount: integer('used_count').notNull().default(0),
+  startsAt: timestamp('starts_at', { withTimezone: true }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  active: boolean('active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
 
 export const orderStatus = pgEnum('order_status', [
   'PENDING_PAYMENT',
@@ -59,6 +87,13 @@ export const orders = pgTable(
       scale: 2,
     }).notNull(),
     discountAmount: numeric('discount_amount', { precision: 12, scale: 2 })
+      .notNull()
+      .default('0.00'),
+    couponCode: varchar('coupon_code', { length: 50 }),
+    couponDiscountAmount: numeric('coupon_discount_amount', {
+      precision: 12,
+      scale: 2,
+    })
       .notNull()
       .default('0.00'),
     totalAmount: numeric('total_amount', { precision: 12, scale: 2 }).notNull(),
@@ -167,3 +202,5 @@ export type OrderItem = typeof orderItems.$inferSelect;
 export type NewOrderItem = typeof orderItems.$inferInsert;
 export type Payment = typeof payments.$inferSelect;
 export type NewPayment = typeof payments.$inferInsert;
+export type Coupon = typeof coupons.$inferSelect;
+export type NewCoupon = typeof coupons.$inferInsert;

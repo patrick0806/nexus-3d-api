@@ -55,6 +55,7 @@ export const checkoutSchema = z.object({
     ),
   shippingAddress: shippingAddressSchema,
   shippingMethod: z.string().min(1).max(80),
+  couponCode: z.string().trim().min(1).max(50).optional(),
   payment: z.discriminatedUnion('method', [
     cardPaymentSchema,
     pixPaymentSchema,

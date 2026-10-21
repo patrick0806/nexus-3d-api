@@ -4,6 +4,7 @@ import {
   PaymentRepository,
   ProductRepository,
   ProductVariantRepository,
+  CouponRepository,
 } from '@shared/repository';
 import {
   MercadoPagoPaymentProvider,
@@ -51,6 +52,7 @@ import { UsersRepository } from '@shared/repository';
     ProductRepository,
     ProductVariantRepository,
     UsersRepository,
+    CouponRepository,
     FakeShippingProvider,
     MercadoPagoPaymentProvider,
     OrderNotificationMailer,
