@@ -34,7 +34,7 @@ async function bootstrap() {
   app.useSecurityHeaders()
   app.enableCsrfProtection()
   app.enableCors({
-    origin: process.env.NODE_ENV === EnviromentStage.PRODUCTION ? 'https://prod-url.com' : '*',
+    origin: process.env.NODE_ENV === EnviromentStage.PRODUCTION ? 'https://geeknizado.com.br' : '*',
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   });
 
