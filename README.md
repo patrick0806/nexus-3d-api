@@ -48,7 +48,7 @@ $ pnpm run start:prod
 
 ```bash
 # unit tests
-$ pnpm run test
+$ pnpm run test:unit
 
 # e2e tests
 $ pnpm run test:e2e
@@ -69,16 +69,38 @@ O seed é idempotente e cria 5 categorias e 20 produtos 3D, com variantes, categ
 
 ## Deployment
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+### GitHub Actions
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Every pull request targeting `master` runs the `Unit tests` check. Integration tests are intentionally not part of this required check because they need external infrastructure and credentials.
 
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+After the first workflow run, configure the repository branch protection/ruleset for `master` and mark `Unit tests` as a required status check. Also enable the option that requires the branch to be up to date before merging if that is desired by the team.
+
+After a successful merge to `master`, the workflow builds and publishes the API image to GitHub Container Registry:
+
+```text
+ghcr.io/<owner>/<repository>:latest
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+The workflow uses the built-in `GITHUB_TOKEN`; no registry secret is required. The repository/package must allow GitHub Actions to write packages.
+
+### Docker
+
+Build and run the API locally:
+
+```bash
+docker build -t api .
+docker run --env-file .env -p 3005:3005 api
+```
+
+The API listens on `0.0.0.0:3005` inside the container. Its base URL is `http://localhost:3005/api`, and the API reference is available at `http://localhost:3005/api/docs`.
+
+The container still requires the environment variables listed in `.env`; the database, mail, AWS and Mercado Pago services are not bundled into the image.
+
+For local development, the integration tests remain available separately:
+
+```bash
+pnpm run test:e2e
+```
 
 ## Observability
 
