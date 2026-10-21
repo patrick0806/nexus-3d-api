@@ -96,6 +96,8 @@ The API listens on `0.0.0.0:3005` inside the container. Its base URL is `http://
 
 The container still requires the environment variables listed in `.env`; the database, mail, AWS and Mercado Pago services are not bundled into the image.
 
+No Coolify, configure o Build Pack como `Dockerfile` para usar a imagem deste projeto. Se utilizar o Railpack, mantenha `NODE_ENV=prod` como variável somente de runtime, não disponível durante o build.
+
 For local development, the integration tests remain available separately:
 
 ```bash
