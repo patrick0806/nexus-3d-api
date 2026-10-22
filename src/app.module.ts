@@ -61,9 +61,9 @@ import { HealthModule } from '@modules/health/health.module';
       },
       emailVerification: {
         url:
-          process.env.APP_URL + "/verify-email"
+          process.env.APP_URL + "/verificar-email"
       },
-      passwordReset: { url: `${process.env.APP_URL}/reset-password` },
+      passwordReset: { url: `${process.env.APP_URL}/redefinir-senha` },
     }),
     AuthorizationModule.forRoot(),
     AuthModule,
