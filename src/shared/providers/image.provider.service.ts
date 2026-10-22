@@ -42,7 +42,8 @@ export class ImageProviderService {
 
         this.client = new S3Client({
             region: this.s3.region,
-            credentials
+            credentials,
+            requestChecksumCalculation: 'WHEN_REQUIRED'
         })
     }
 
