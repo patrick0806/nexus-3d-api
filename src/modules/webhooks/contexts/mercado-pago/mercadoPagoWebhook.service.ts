@@ -48,20 +48,39 @@ export class MercadoPagoWebhookService {
         return { received: true };
       }
 
-      const payment = await this.paymentRepository.findByProviderPaymentId(input.paymentId);
+      const providerPayment = await this.paymentProvider.findPayment(input.paymentId);
+      if (String(providerPayment.id) !== input.paymentId)
+        throw new BadRequestException('Payment id does not match the notification');
+
+      let payment = await this.paymentRepository.findByProviderPaymentId(input.paymentId);
+      if (!payment && providerPayment.external_reference) {
+        payment = await this.paymentRepository.findByProviderOrderId(
+          providerPayment.external_reference,
+        );
+      }
       if (!payment) {
         throw new ServiceUnavailableException('Payment is not registered locally yet');
       }
 
-      const providerPayment = await this.paymentProvider.findPayment(input.paymentId);
-      if (String(providerPayment.id) !== payment.providerPaymentId)
+      if (
+        payment.providerPaymentId &&
+        payment.providerPaymentId !== input.paymentId
+      )
         throw new BadRequestException('Payment id does not match the notification');
       if (Number(providerPayment.transaction_amount ?? 0) !== Number(payment.amount))
         throw new BadRequestException('Payment amount does not match the order');
 
       const status = mapMercadoPagoStatus(providerPayment.status);
+      const previousStatus = payment.status;
+      if (!payment.providerPaymentId) {
+        payment = await this.paymentRepository.updateProviderPayment(
+          payment.id,
+          input.paymentId,
+          status,
+        );
+      }
       await this.paymentRepository.updateFromWebhook(payment.id, payment.orderId, status, providerPayment.status_detail);
-      if (status === 'PAID' && payment.status !== 'PAID') {
+      if (status === 'PAID' && previousStatus !== 'PAID') {
         const order = await this.orderRepository.findById(payment.orderId);
         const user = order ? await this.usersRepository.findById(order.userId) : undefined;
         if (order && user) {

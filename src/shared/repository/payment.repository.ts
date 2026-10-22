@@ -51,6 +51,19 @@ export class PaymentRepository {
     return payment;
   }
 
+  async findByProviderOrderId(orderId: string) {
+    const [payment] = await this.db
+      .select()
+      .from(payments)
+      .where(
+        and(
+          eq(payments.provider, 'MERCADO_PAGO'),
+          eq(payments.orderId, orderId),
+        ),
+      );
+    return payment;
+  }
+
   async updateFromWebhook(
     id: string,
     orderId: string,

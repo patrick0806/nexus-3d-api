@@ -46,6 +46,7 @@ export class FakePaymentProvider implements PaymentProvider {
 
 export type MercadoPagoPaymentResponse = {
   id?: number;
+  external_reference?: string;
   transaction_amount?: number;
   status?: string;
   status_detail?: string;
