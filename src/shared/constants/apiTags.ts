@@ -6,5 +6,6 @@ export const API_TAGS = {
   PRODUCTS: 'Products',
   ORDERS: 'Orders',
   COUPONS: 'Coupons',
-  WEBHOOKS: 'Webhooks'
+  WEBHOOKS: 'Webhooks',
+  METRICS: 'Metrics',
 };

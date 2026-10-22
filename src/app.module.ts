@@ -2,7 +2,12 @@ import 'dotenv/config';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { FileTemplateEngine, LogMailTransport, MailModule, ResendTransport } from '@nestjs/mail';
+import {
+  FileTemplateEngine,
+  LogMailTransport,
+  MailModule,
+  ResendTransport,
+} from '@nestjs/mail';
 import { ThrottlerModule, minutes } from '@nestjs/throttler';
 import { EnviromentSchema, EnviromentStage } from '@shared/interfaces';
 import { DrizzleModule } from '@nestjs/drizzle';
@@ -24,6 +29,7 @@ import { WebhooksModule } from '@modules/webhooks/webhooks.module';
 import { IdempotencyModule } from '@nestjs/idempotency';
 import { DrizzleIdempotencyStore } from '@shared/providers';
 import { HealthModule } from '@modules/health/health.module';
+import { MetricsModule } from '@modules/metrics/metrics.module';
 
 @Module({
   imports: [
@@ -41,9 +47,13 @@ import { HealthModule } from '@modules/health/health.module';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         from: configService.getOrThrow<string>('MAIL_FROM'),
-        transport: configService.getOrThrow<string>('NODE_ENV') === EnviromentStage.DEVELOPMENT ? new LogMailTransport() : new ResendTransport({
-          apiKey: configService.getOrThrow<string>('RESEND_API_KEY'),
-        }),
+        transport:
+          configService.getOrThrow<string>('NODE_ENV') ===
+          EnviromentStage.DEVELOPMENT
+            ? new LogMailTransport()
+            : new ResendTransport({
+                apiKey: configService.getOrThrow<string>('RESEND_API_KEY'),
+              }),
         templates: new FileTemplateEngine({
           dir: join(process.cwd(), 'src/shared/mail/templates'),
           layout: 'layout',
@@ -60,8 +70,7 @@ import { HealthModule } from '@modules/health/health.module';
         idleTtl: '3d',
       },
       emailVerification: {
-        url:
-          process.env.APP_URL + "/verificar-email"
+        url: process.env.APP_URL + '/verificar-email',
       },
       passwordReset: { url: `${process.env.APP_URL}/redefinir-senha` },
     }),
@@ -74,6 +83,7 @@ import { HealthModule } from '@modules/health/health.module';
     CouponsModule,
     WebhooksModule,
     HealthModule,
+    MetricsModule,
     RouterModule.register([
       { path: 'auth', module: AuthModule },
       { path: 'categories', module: CategoryModule },
@@ -81,6 +91,7 @@ import { HealthModule } from '@modules/health/health.module';
       { path: 'users', module: UsersModule },
       { path: 'orders', module: OrdersModule },
       { path: 'coupons', module: CouponsModule },
+      { path: 'metrics', module: MetricsModule },
     ]),
   ],
   controllers: [],
@@ -90,4 +101,4 @@ import { HealthModule } from '@modules/health/health.module';
     { provide: APP_GUARD, useClass: AuthThrottlerGuard },
   ],
 })
-export class AppModule { }
+export class AppModule {}

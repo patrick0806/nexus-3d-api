@@ -8,3 +8,4 @@ export { OrderRepository } from './order.repository';
 export { PaymentRepository } from './payment.repository';
 export { CouponRepository } from './coupon.repository';
 export { WebhookEventRepository } from './webhookEvent.repository';
+export { MetricsRepository } from './metrics.repository';
