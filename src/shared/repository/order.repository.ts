@@ -12,7 +12,7 @@ import {
 import type { dbRelations } from '@config/database/schema/relations';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { DatabaseExecutor } from './database-executor';
-import { and, count, eq, SQL } from 'drizzle-orm';
+import { and, count, eq, ilike, like, SQL } from 'drizzle-orm';
 import type {
   PaginatedResponse,
   PaginationDTO,
@@ -82,11 +82,22 @@ export class OrderRepository {
 
   async list(
     pagination: PaginationDTO,
-    filters: { userId?: string; status?: Order['status'] },
+    filters: {
+      userId?: string;
+      status?: Order['status'];
+      orderNumber?: string;
+      name?: string;
+      email?: string;
+    },
   ): Promise<PaginatedResponse<Order & { user: { name: string; email: string } }>> {
     const conditions: SQL[] = [];
     if (filters.userId) conditions.push(eq(orders.userId, filters.userId));
     if (filters.status) conditions.push(eq(orders.status, filters.status));
+    if (filters.orderNumber) {
+      conditions.push(like(orders.orderNumber, `%${filters.orderNumber}%`));
+    }
+    if (filters.name) conditions.push(ilike(users.name, `%${filters.name}%`));
+    if (filters.email) conditions.push(like(users.email, `%${filters.email}%`));
     const where = conditions.length ? and(...conditions) : undefined;
     const skip = (pagination.page - 1) * pagination.pageSize;
     const [rows, totalRows] = await Promise.all([
@@ -103,7 +114,11 @@ export class OrderRepository {
         .where(where)
         .limit(pagination.pageSize)
         .offset(skip),
-      this.db.select({ value: count() }).from(orders).where(where),
+      this.db
+        .select({ value: count() })
+        .from(orders)
+        .innerJoin(users, eq(orders.userId, users.id))
+        .where(where),
     ]);
     const totalElements = Number(totalRows[0]?.value ?? 0);
     return {

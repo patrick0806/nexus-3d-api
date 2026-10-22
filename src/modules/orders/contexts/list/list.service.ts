@@ -10,6 +10,9 @@ export class ListOrdersService {
     return this.orderRepository.list(filters, {
       userId: user.role === UserRole.ADMIN ? undefined : user.id,
       status: filters.status as Order['status'] | undefined,
+      orderNumber: filters.orderNumber,
+      name: filters.name,
+      email: filters.email,
     });
   }
 }
