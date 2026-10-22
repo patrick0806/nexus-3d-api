@@ -4,6 +4,7 @@ import {
   orders,
   orderItems,
   payments,
+  users,
   type NewOrder,
   type NewOrderItem,
   type Order,
@@ -37,38 +38,52 @@ export class OrderRepository {
   }
 
   async findById(id: string) {
-    const [order] = await this.db
-      .select()
+    const [row] = await this.db
+      .select({
+        order: orders,
+        user: {
+          name: users.name,
+          email: users.email,
+        },
+      })
       .from(orders)
+      .innerJoin(users, eq(orders.userId, users.id))
       .where(eq(orders.id, id));
-    if (!order) return undefined;
+    if (!row) return undefined;
     const [items, payment] = await Promise.all([
       this.db.select().from(orderItems).where(eq(orderItems.orderId, id)),
       this.db.select().from(payments).where(eq(payments.orderId, id)),
     ]);
-    return { ...order, items, payment: payment[0] };
+    return { ...row.order, user: row.user, items, payment: payment[0] };
   }
 
   async findByOrderNumber(orderNumber: string) {
-    const [order] = await this.db
-      .select()
+    const [row] = await this.db
+      .select({
+        order: orders,
+        user: {
+          name: users.name,
+          email: users.email,
+        },
+      })
       .from(orders)
+      .innerJoin(users, eq(orders.userId, users.id))
       .where(eq(orders.orderNumber, orderNumber));
-    if (!order) return undefined;
+    if (!row) return undefined;
     const [items, payment] = await Promise.all([
       this.db
         .select()
         .from(orderItems)
-        .where(eq(orderItems.orderId, order.id)),
-      this.db.select().from(payments).where(eq(payments.orderId, order.id)),
+        .where(eq(orderItems.orderId, row.order.id)),
+      this.db.select().from(payments).where(eq(payments.orderId, row.order.id)),
     ]);
-    return { ...order, items, payment: payment[0] };
+    return { ...row.order, user: row.user, items, payment: payment[0] };
   }
 
   async list(
     pagination: PaginationDTO,
     filters: { userId?: string; status?: Order['status'] },
-  ): Promise<PaginatedResponse<Order>> {
+  ): Promise<PaginatedResponse<Order & { user: { name: string; email: string } }>> {
     const conditions: SQL[] = [];
     if (filters.userId) conditions.push(eq(orders.userId, filters.userId));
     if (filters.status) conditions.push(eq(orders.status, filters.status));
@@ -76,8 +91,15 @@ export class OrderRepository {
     const skip = (pagination.page - 1) * pagination.pageSize;
     const [rows, totalRows] = await Promise.all([
       this.db
-        .select()
+        .select({
+          order: orders,
+          user: {
+            name: users.name,
+            email: users.email,
+          },
+        })
         .from(orders)
+        .innerJoin(users, eq(orders.userId, users.id))
         .where(where)
         .limit(pagination.pageSize)
         .offset(skip),
@@ -89,7 +111,7 @@ export class OrderRepository {
       pageSize: pagination.pageSize,
       totalElements,
       totalPages: Math.max(0, Math.ceil(totalElements / pagination.pageSize)),
-      content: rows,
+      content: rows.map(({ order, user }) => ({ ...order, user })),
     };
   }
 

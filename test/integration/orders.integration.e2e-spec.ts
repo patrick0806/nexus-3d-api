@@ -154,7 +154,15 @@ describe('Orders HTTP integration', () => {
     );
     expect(list.status).toBe(200);
     expect(list.body.content).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: createdOrderId })]),
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: createdOrderId,
+          user: expect.objectContaining({
+            name: expect.any(String),
+            email: expect.any(String),
+          }),
+        }),
+      ]),
     );
 
     const found = await authenticated(
@@ -163,6 +171,12 @@ describe('Orders HTTP integration', () => {
     );
     expect(found.status).toBe(200);
     expect(found.body.id).toBe(createdOrderId);
+    expect(found.body.user).toEqual(
+      expect.objectContaining({
+        name: expect.any(String),
+        email: expect.any(String),
+      }),
+    );
 
     const paid = await authenticated(
       request(context.server).patch(api(`/orders/${createdOrderId}/status`)),
