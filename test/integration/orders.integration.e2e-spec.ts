@@ -55,7 +55,11 @@ describe('Orders HTTP integration', () => {
   it('returns a public shipping quote', async () => {
     const response = await request(context.server)
       .post(api('/orders/shipping/quote'))
-      .send({ zipCode: '01001-000', state: 'SP' });
+      .send({
+        zipCode: '01001-000',
+        state: 'SP',
+        items: [{ variantId, quantity: 1 }],
+      });
     expect(response.status).toBe(200);
     expect(response.body).toEqual([
       expect.objectContaining({ amount: '15.00', method: 'STANDARD' }),

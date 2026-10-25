@@ -33,6 +33,10 @@ export const products = pgTable(
     slug: varchar('slug', { length: 150 }).notNull().unique(),
     sku: varchar('sku').notNull().unique(),
     status: productStatus('status').notNull().default('ARCHIVED'),
+    width: numeric('width', { precision: 10, scale: 2 }).notNull().default('10'),
+    height: numeric('height', { precision: 10, scale: 2 }).notNull().default('10'),
+    length: numeric('length', { precision: 10, scale: 2 }).notNull().default('10'),
+    weight: numeric('weight', { precision: 10, scale: 3 }).notNull().default('1'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),

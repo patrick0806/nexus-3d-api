@@ -7,6 +7,10 @@ export const createProductSchema = z.object({
   status: z
     .enum([ProductStatus.ACTIVE, ProductStatus.ARCHIVED])
     .describe('Product status.'),
+  width: z.number().positive().default(10),
+  height: z.number().positive().default(10),
+  length: z.number().positive().default(10),
+  weight: z.number().positive().default(1),
   price: z.number().nonnegative().describe('Variant price.'),
   stock: z.number().int().nonnegative().describe('Available stock.'),
   discount: z.number().nonnegative().default(0).describe('Discount value.'),

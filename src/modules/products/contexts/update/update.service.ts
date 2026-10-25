@@ -36,10 +36,14 @@ export class UpdateProductService {
             }
         }
 
-        const { categoryIds, ...productData } = data;
+        const { categoryIds, width, height, length, weight, ...productData } = data;
         await this.db.transaction(async (tx) => {
             const updateData: Partial<Omit<Product, 'id' | 'createdAt' | 'updatedAt'>> = {
                 ...productData,
+                ...(width !== undefined ? { width: width.toFixed(2) } : {}),
+                ...(height !== undefined ? { height: height.toFixed(2) } : {}),
+                ...(length !== undefined ? { length: length.toFixed(2) } : {}),
+                ...(weight !== undefined ? { weight: weight.toFixed(3) } : {}),
             };
             await this.productRepository.update(productId, updateData, tx);
 

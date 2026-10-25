@@ -9,6 +9,8 @@ import {
 import {
   MercadoPagoPaymentProvider,
   FakeShippingProvider,
+  MelhorEnvioShippingProvider,
+  SHIPPING_PROVIDER,
 } from '@shared/providers';
 import { MercadoPagoHttpModule } from '@shared/providers/mercado-pago-http.module';
 import { CheckoutController } from './contexts/checkout/checkout.controller';
@@ -28,11 +30,14 @@ import { UpdateTrackingController } from './contexts/updateTracking/updateTracki
 import { UpdateTrackingService } from './contexts/updateTracking/updateTracking.service';
 import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
 import { UsersRepository } from '@shared/repository';
+import { MelhorEnvioHttpModule } from '@shared/providers/melhor-envio-http.module';
+import { QuoteShippingAuthController } from './contexts/quoteShipping/quoteShipping-auth.controller';
 @Module({
-  imports: [MercadoPagoHttpModule],
+  imports: [MercadoPagoHttpModule, MelhorEnvioHttpModule],
   controllers: [
     CheckoutController,
     QuoteShippingController,
+    QuoteShippingAuthController,
     ListOrdersController,
     FindOrderByIdController,
     UpdateOrderStatusController,
@@ -54,6 +59,8 @@ import { UsersRepository } from '@shared/repository';
     UsersRepository,
     CouponRepository,
     FakeShippingProvider,
+    MelhorEnvioShippingProvider,
+    { provide: SHIPPING_PROVIDER, useExisting: MelhorEnvioShippingProvider },
     MercadoPagoPaymentProvider,
     OrderNotificationMailer,
     UserPolicy,

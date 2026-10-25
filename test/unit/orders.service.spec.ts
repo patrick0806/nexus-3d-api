@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { QuoteShippingService } from '@modules/orders/contexts/quoteShipping/quoteShipping.service';
 import { FakeShippingProvider } from '@shared/providers';
+import type { ShippingProvider } from '@shared/providers';
 import { ListOrdersService } from '@modules/orders/contexts/list/list.service';
 import { FindOrderByIdService } from '@modules/orders/contexts/findById/findById.service';
 import { UpdateOrderStatusService } from '@modules/orders/contexts/updateStatus/updateStatus.service';
@@ -8,10 +9,34 @@ import { UserRole } from '@config/database/schema';
 
 describe('OrdersService', () => {
   it('quotes shipping from the destination only', async () => {
-    const service = new QuoteShippingService(new FakeShippingProvider());
+    const service = new QuoteShippingService(new FakeShippingProvider(), {
+      findById: vi.fn().mockResolvedValue({
+        id: 'variant-id',
+        sku: 'VARIANT-1',
+        status: 'ACTIVE',
+        width: '10.00',
+        height: '20.00',
+        length: '30.00',
+        weight: '1.000',
+        price: '49.90',
+      }),
+    } as never, {
+      findById: vi.fn().mockResolvedValue({
+        id: 'product-id',
+        status: 'ACTIVE',
+        width: '10.00',
+        height: '20.00',
+        length: '30.00',
+        weight: '1.000',
+      }),
+    } as never);
 
     await expect(
-      service.execute({ zipCode: '01001-000', state: 'sp' }),
+      service.execute({
+        zipCode: '01001-000',
+        state: 'sp',
+        items: [{ variantId: 'variant-id', quantity: 1 }],
+      }),
     ).resolves.toEqual([
       expect.objectContaining({
         method: 'STANDARD',
@@ -22,12 +47,43 @@ describe('OrdersService', () => {
   });
 
   it('delegates the shipping quote to the provider', async () => {
-    const provider = { quote: vi.fn().mockResolvedValue([]) };
-    const service = new QuoteShippingService(provider as never);
-    await service.execute({ zipCode: '01001000', state: 'SP' });
+    const provider = { quote: vi.fn().mockResolvedValue([]) } satisfies ShippingProvider;
+    const service = new QuoteShippingService(provider, {
+      findById: vi.fn().mockResolvedValue({
+        sku: 'VARIANT-1',
+        status: 'ACTIVE',
+        width: '10',
+        height: '10',
+        length: '10',
+        weight: '1',
+        price: '10',
+      }),
+    } as never, {
+      findById: vi.fn().mockResolvedValue({
+        status: 'ACTIVE',
+        width: '10',
+        height: '10',
+        length: '10',
+        weight: '1',
+      }),
+    } as never);
+    await service.execute({
+      zipCode: '01001000',
+      state: 'SP',
+      items: [{ variantId: 'variant-id', quantity: 2 }],
+    });
     expect(provider.quote).toHaveBeenCalledWith({
       zipCode: '01001000',
       state: 'SP',
+      products: [{
+        id: 'VARIANT-1',
+        width: 10,
+        height: 10,
+        length: 10,
+        weight: 1,
+        insurance_value: 10,
+        quantity: 2,
+      }],
     });
   });
 
@@ -65,6 +121,14 @@ describe('OrdersService', () => {
       findByOrderNumber: vi
         .fn()
         .mockResolvedValue({ id: 'order-id', userId: 'owner-id' }),
+    } as never, {
+      findById: vi.fn().mockResolvedValue({
+        status: 'ACTIVE',
+        width: '10',
+        height: '10',
+        length: '10',
+        weight: '1',
+      }),
     } as never);
     await expect(
       service.execute(

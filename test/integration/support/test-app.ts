@@ -9,7 +9,7 @@ import type { Server } from 'node:http';
 import { AppModule } from '../../../src/app.module';
 import { HttpExceptionFilter, ValidationExceptionFilter } from '@shared/filters';
 import { ValidationException } from '@shared/exceptions';
-import { ImageProviderService } from '@shared/providers';
+import { ImageProviderService, SHIPPING_PROVIDER, FakeShippingProvider } from '@shared/providers';
 
 export const api = (path: string) => `/api/v1${path}`;
 
@@ -68,6 +68,8 @@ export async function createIntegrationContext(): Promise<IntegrationContext> {
     })
         .overrideProvider(ImageProviderService)
         .useValue(imageProvider)
+        .overrideProvider(SHIPPING_PROVIDER)
+        .useClass(FakeShippingProvider)
         .compile();
     const app = moduleFixture.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
     app.setGlobalPrefix('/api');

@@ -36,11 +36,31 @@ Esta é a única rota pública do contexto de pedidos.
 ```json
 {
   "zipCode": "01310-100",
-  "state": "SP"
+  "state": "SP",
+  "originPostalCode": "96020-360",
+  "items": [
+    {
+      "variantId": "uuid-da-variante",
+      "quantity": 1
+    }
+  ]
 }
 ```
 
-O retorno contém o método de entrega, o valor e o prazo estimado conforme o provider fake atual. O front-end deve guardar a cotação selecionada e reenviá-la no checkout.
+O provider Melhor Envio usa `custom_price` e `custom_delivery_time` quando retornados pela API. `originPostalCode` pode ser omitido quando `MELHOR_ENVIO_ORIGIN_POSTAL_CODE` estiver configurado. Dimensões, peso e valor segurado são lidos da variante no banco; o cliente envia somente o ID da variante e a quantidade.
+
+Para autorizar o aplicativo no sandbox, abra `GET /api/v1/orders/shipping/auth/authorize`, autorize o aplicativo e deixe o Melhor Envio redirecionar para a `MELHOR_ENVIO_REDIRECT_URI` configurada. O callback `GET /api/v1/orders/shipping/auth/callback` troca o `code` por tokens e os salva no banco. Os tokens são renovados automaticamente; se o refresh token também expirar, repita a autorização.
+
+Variáveis necessárias para o provider:
+
+```text
+MELHOR_ENVIO_CLIENT_ID=...
+MELHOR_ENVIO_CLIENT_SECRET=...
+MELHOR_ENVIO_REDIRECT_URI=https://sua-api.example.com/api/v1/orders/shipping/auth/callback
+MELHOR_ENVIO_ORIGIN_POSTAL_CODE=96020360
+MELHOR_ENVIO_BASE_URL=https://sandbox.melhorenvio.com.br
+MELHOR_ENVIO_USER_AGENT=Nexus 3D (contato tecnico)
+```
 
 Neste primeiro momento, o cálculo considera somente endereço. Dimensões, peso e regras reais de transportadora serão adicionados quando o provider de frete for integrado.
 

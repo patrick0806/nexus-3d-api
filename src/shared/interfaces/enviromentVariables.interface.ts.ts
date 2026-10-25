@@ -31,6 +31,12 @@ export interface EnviromentVariables {
     MERCADO_PAGO_ACCESS_TOKEN: string,
     MERCADO_PAGO_WEBHOOK_SECRET: string,
     MERCADO_PAGO_BASE_URL: string,
+    MELHOR_ENVIO_CLIENT_ID?: string,
+    MELHOR_ENVIO_CLIENT_SECRET?: string,
+    MELHOR_ENVIO_REDIRECT_URI?: string,
+    MELHOR_ENVIO_BASE_URL?: string,
+    MELHOR_ENVIO_USER_AGENT?: string,
+    MELHOR_ENVIO_ORIGIN_POSTAL_CODE?: string,
 }
 
 export const EnviromentSchema = z.object({
@@ -57,5 +63,11 @@ export const EnviromentSchema = z.object({
     MERCADO_PAGO_ACCESS_TOKEN: z.string().nonempty(),
     MERCADO_PAGO_WEBHOOK_SECRET: z.string().nonempty(),
     MERCADO_PAGO_BASE_URL: z.string().nonempty(),
+    MELHOR_ENVIO_CLIENT_ID: z.string().nonempty().optional(),
+    MELHOR_ENVIO_CLIENT_SECRET: z.string().nonempty().optional(),
+    MELHOR_ENVIO_REDIRECT_URI: z.url().optional(),
+    MELHOR_ENVIO_BASE_URL: z.url().default('https://sandbox.melhorenvio.com.br'),
+    MELHOR_ENVIO_USER_AGENT: z.string().default('Nexus 3D (contato técnico)'),
+    MELHOR_ENVIO_ORIGIN_POSTAL_CODE: z.string().regex(/^\d{8}$/).optional(),
     APP_URL: z.url(),
 })
