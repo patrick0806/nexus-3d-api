@@ -50,6 +50,12 @@ export type MercadoPagoPaymentResponse = {
   transaction_amount?: number;
   status?: string;
   status_detail?: string;
+  message?: string;
+  error?: string;
+  cause?: Array<{
+    code?: string | number;
+    description?: string;
+  }>;
   point_of_interaction?: {
     transaction_data?: {
       qr_code?: string;
@@ -118,7 +124,8 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
         category: 'payment.mercadopago.request.failed',
         message: 'Mercado Pago request failed',
         orderId: input.orderId,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        providerError:
+          error instanceof Error ? error.message : 'Unknown error',
       });
       throw new BadGatewayException('Mercado Pago is unavailable');
     }
@@ -130,6 +137,7 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
         message: 'Mercado Pago rejected the payment request',
         orderId: input.orderId,
         status: response.status,
+        providerError: summarizeMercadoPagoError(body),
       });
       throw new BadGatewayException(
         'Mercado Pago rejected the payment request',
@@ -161,10 +169,12 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
     }
 
     if (!response.ok || !response.data.id) {
-      this.logger.error('Could not retrieve the Mercado Pago payment', {
+      this.logger.error({
+        category: 'payment.mercadopago.lookup.rejected',
+        message: 'Could not retrieve the Mercado Pago payment',
         status: response.status,
         paymentId,
-        body: response.data,
+        providerError: summarizeMercadoPagoError(response.data),
       });
       throw new BadGatewayException(
         'Could not retrieve the Mercado Pago payment',
@@ -172,6 +182,21 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
     }
     return response.data;
   }
+}
+
+function summarizeMercadoPagoError(
+  body: MercadoPagoPaymentResponse,
+): Record<string, unknown> {
+  return {
+    error: body.error,
+    message: body.message,
+    status: body.status,
+    statusDetail: body.status_detail,
+    causes: body.cause?.map((cause) => ({
+      code: cause.code,
+      description: cause.description,
+    })),
+  };
 }
 
 export function mapMercadoPagoStatus(
