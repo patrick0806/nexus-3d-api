@@ -13,11 +13,14 @@ import { HttpExceptionFilter } from '@shared/filters';
 import { EnviromentStage } from '@shared/interfaces';
 import { DocumentationConfig } from '@config/documentation/documentation.config';
 import { LogResponseInterceptor } from '@shared/interceptors/logResponseInterceptor';
+import { BetterStackLogger } from '@shared/logging/betterStackLogger';
 
 async function bootstrap() {
+  const logger = new BetterStackLogger();
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter(),
+    { logger },
   );
 
   app.enableShutdownHooks();

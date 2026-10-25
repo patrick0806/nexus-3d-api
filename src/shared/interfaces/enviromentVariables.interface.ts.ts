@@ -24,6 +24,8 @@ export interface EnviromentVariables {
   SENTRY_DSN?: string;
   SENTRY_ENVIRONMENT?: string;
   SENTRY_RELEASE?: string;
+  BETTER_STACK_SOURCE_TOKEN?: string;
+  BETTER_STACK_INGESTING_HOST?: string;
   SLACK_ORDERS_WEBHOOK_URL?: string;
   AWS_REGION: string;
   AWS_ACCESS_KEY_ID: string;
@@ -110,5 +112,7 @@ export const EnviromentSchema = z.object({
   SENTRY_DSN: z.url().optional(),
   SENTRY_ENVIRONMENT: z.string().optional(),
   SENTRY_RELEASE: z.string().optional(),
+  BETTER_STACK_SOURCE_TOKEN: z.string().optional(),
+  BETTER_STACK_INGESTING_HOST: z.url().optional(),
   SLACK_ORDERS_WEBHOOK_URL: z.url().optional(),
 });
