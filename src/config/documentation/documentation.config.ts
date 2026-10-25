@@ -8,7 +8,7 @@ type DefaultResponses = Record<string, Record<string, unknown>>;
 
 export class DocumentationConfig {
     static documentation = new DocumentBuilder()
-        .setTitle('Nexus 3d api')
+        .setTitle('Geeknizado api')
         .setVersion('1.0')
         .setContact(
             'Patrick da Silva Nicezi',

@@ -17,7 +17,7 @@ import type { EnviromentVariables } from '@shared/interfaces';
           Accept: 'application/json',
           'User-Agent': config.get('MELHOR_ENVIO_USER_AGENT', {
             infer: true,
-          }) ?? 'Nexus 3D (contato técnico)',
+          }) ?? 'Geeknizado (contato técnico)',
         },
         timeout: '15s',
         retry: { attempts: 2 },
@@ -27,4 +27,4 @@ import type { EnviromentVariables } from '@shared/interfaces';
   ],
   exports: [HttpClientModule],
 })
-export class MelhorEnvioHttpModule {}
+export class MelhorEnvioHttpModule { }

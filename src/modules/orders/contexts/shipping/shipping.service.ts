@@ -13,7 +13,7 @@ export class ShippingService {
     private readonly orderRepository: OrderRepository,
     private readonly productRepository: ProductRepository,
     private readonly shippingProvider: MelhorEnvioShippingProvider,
-  ) {}
+  ) { }
 
   async createCart(orderNumber: string) {
     const order = await this.orderRepository.findByOrderNumber(orderNumber);
@@ -79,37 +79,37 @@ export class ShippingService {
     let response;
     try {
       response = await this.shippingProvider.createCart({
-      service: selected.providerServiceId,
-      from: this.shippingProvider.sender(),
-      to: {
-        name: order.user.name,
-        email: order.user.email,
-        ...(order.user.cpf ? { document: order.user.cpf.replace(/\D/g, '') } : {}),
-        address: address.street,
-        number: address.number,
-        complement: address.complement ?? '',
-        district: address.neighborhood,
-        city: address.city,
-        state_abbr: address.state,
-        postal_code: address.zipCode.replace(/\D/g, ''),
-        country_id: 'BR',
-      },
-      products: products.map((item) => ({
-        name: item.name,
-        quantity: String(item.quantity),
-        unitary_value: String(item.insurance_value),
-      })),
-      volumes,
-      options: {
-        platform: 'Nexus 3D',
-        insurance_value: products.reduce(
-          (total, item) => total + item.insurance_value * item.quantity,
-          0,
-        ),
-        tags: [{ tag: order.orderNumber, url: null }],
-        receipt: false,
-        own_hand: false,
-      },
+        service: selected.providerServiceId,
+        from: this.shippingProvider.sender(),
+        to: {
+          name: order.user.name,
+          email: order.user.email,
+          ...(order.user.cpf ? { document: order.user.cpf.replace(/\D/g, '') } : {}),
+          address: address.street,
+          number: address.number,
+          complement: address.complement ?? '',
+          district: address.neighborhood,
+          city: address.city,
+          state_abbr: address.state,
+          postal_code: address.zipCode.replace(/\D/g, ''),
+          country_id: 'BR',
+        },
+        products: products.map((item) => ({
+          name: item.name,
+          quantity: String(item.quantity),
+          unitary_value: String(item.insurance_value),
+        })),
+        volumes,
+        options: {
+          platform: 'Geeknizado',
+          insurance_value: products.reduce(
+            (total, item) => total + item.insurance_value * item.quantity,
+            0,
+          ),
+          tags: [{ tag: order.orderNumber, url: null }],
+          receipt: false,
+          own_hand: false,
+        },
       });
     } catch (error) {
       await this.orderRepository.markMelhorEnvioError(order.id);

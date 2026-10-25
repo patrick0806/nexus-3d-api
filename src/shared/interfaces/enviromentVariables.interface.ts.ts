@@ -87,7 +87,7 @@ export const EnviromentSchema = z.object({
   MELHOR_ENVIO_CLIENT_SECRET: z.string().nonempty().optional(),
   MELHOR_ENVIO_REDIRECT_URI: z.url().optional(),
   MELHOR_ENVIO_BASE_URL: z.url().default('https://sandbox.melhorenvio.com.br'),
-  MELHOR_ENVIO_USER_AGENT: z.string().default('Nexus 3D (contato técnico)'),
+  MELHOR_ENVIO_USER_AGENT: z.string().default('Geeknizado (contato técnico)'),
   MELHOR_ENVIO_ORIGIN_POSTAL_CODE: z
     .string()
     .regex(/^\d{8}$/)
