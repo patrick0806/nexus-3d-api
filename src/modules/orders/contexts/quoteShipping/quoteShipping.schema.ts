@@ -2,10 +2,6 @@ import z from 'zod';
 
 export const quoteShippingSchema = z.object({
   zipCode: z.string().regex(/^\d{5}-?\d{3}$/),
-  state: z
-    .string()
-    .length(2)
-    .transform((value) => value.toUpperCase()),
   originPostalCode: z.string().regex(/^\d{5}-?\d{3}$/).optional(),
   items: z.array(z.object({
     variantId: z.uuid(),

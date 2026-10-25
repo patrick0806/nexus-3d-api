@@ -57,7 +57,6 @@ describe('Orders HTTP integration', () => {
       .post(api('/orders/shipping/quote'))
       .send({
         zipCode: '01001-000',
-        state: 'SP',
         items: [{ variantId, quantity: 1 }],
       });
     expect(response.status).toBe(200);

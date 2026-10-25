@@ -36,7 +36,6 @@ Esta é a única rota pública do contexto de pedidos.
 ```json
 {
   "zipCode": "01310-100",
-  "state": "SP",
   "originPostalCode": "96020-360",
   "items": [
     {
@@ -47,7 +46,7 @@ Esta é a única rota pública do contexto de pedidos.
 }
 ```
 
-O provider Melhor Envio usa `custom_price` e `custom_delivery_time` quando retornados pela API. `originPostalCode` pode ser omitido quando `MELHOR_ENVIO_ORIGIN_POSTAL_CODE` estiver configurado. Dimensões, peso e valor segurado são lidos da variante no banco; o cliente envia somente o ID da variante e a quantidade.
+O provider Melhor Envio usa `custom_price` e `custom_delivery_time` quando retornados pela API. `originPostalCode` pode ser omitido quando `MELHOR_ENVIO_ORIGIN_POSTAL_CODE` estiver configurado. Dimensões, peso e valor segurado são lidos do produto raiz no banco; o cliente envia somente o ID da variante e a quantidade.
 
 Para autorizar o aplicativo no sandbox, abra `GET /api/v1/orders/shipping/auth/authorize`, autorize o aplicativo e deixe o Melhor Envio redirecionar para a `MELHOR_ENVIO_REDIRECT_URI` configurada. O callback `GET /api/v1/orders/shipping/auth/callback` troca o `code` por tokens e os salva no banco. Os tokens são renovados automaticamente; se o refresh token também expirar, repita a autorização.
 

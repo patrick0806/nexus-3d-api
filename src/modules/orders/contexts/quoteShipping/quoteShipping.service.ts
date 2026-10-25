@@ -11,7 +11,7 @@ export class QuoteShippingService {
     private readonly productRepository: ProductRepository,
   ) {}
 
-  async execute({ zipCode, state, items, ...shipping }: QuoteShippingDTO) {
+  async execute({ zipCode, items, ...shipping }: QuoteShippingDTO) {
     const products = await Promise.all(items.map(async ({ variantId, quantity }) => {
       const variant = await this.variantRepository.findById(variantId);
       if (!variant || variant.status !== 'ACTIVE') {
@@ -33,7 +33,6 @@ export class QuoteShippingService {
     }));
     return this.shippingProvider.quote({
       zipCode,
-      state: state ?? '',
       ...shipping,
       products,
     });

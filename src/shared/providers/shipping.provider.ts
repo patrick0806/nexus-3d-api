@@ -11,7 +11,7 @@ import type { MelhorEnvioPackage } from '@config/database/schema';
 
 export interface ShippingAddressInput {
   zipCode: string;
-  state: string;
+  state?: string;
   originPostalCode?: string;
   products?: MelhorEnvioProduct[];
   options?: { receipt?: boolean; own_hand?: boolean };
@@ -333,7 +333,7 @@ export class FakeShippingProvider implements ShippingProvider {
     return [
       {
         method: 'STANDARD',
-        amount: address.state.toUpperCase() === 'SP' ? '15.00' : '25.00',
+        amount: (address.state ?? '').toUpperCase() === 'SP' ? '15.00' : '25.00',
         estimatedDays: 7,
         destinationZipCode: zipCode,
       },

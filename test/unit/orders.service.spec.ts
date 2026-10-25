@@ -34,13 +34,12 @@ describe('OrdersService', () => {
     await expect(
       service.execute({
         zipCode: '01001-000',
-        state: 'sp',
         items: [{ variantId: 'variant-id', quantity: 1 }],
       }),
     ).resolves.toEqual([
       expect.objectContaining({
         method: 'STANDARD',
-        amount: '15.00',
+        amount: '25.00',
         destinationZipCode: '01001000',
       }),
     ]);
@@ -69,12 +68,10 @@ describe('OrdersService', () => {
     } as never);
     await service.execute({
       zipCode: '01001000',
-      state: 'SP',
       items: [{ variantId: 'variant-id', quantity: 2 }],
     });
     expect(provider.quote).toHaveBeenCalledWith({
       zipCode: '01001000',
-      state: 'SP',
       products: [{
         id: 'VARIANT-1',
         width: 10,
