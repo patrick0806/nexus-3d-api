@@ -109,24 +109,7 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
         throw new BadGatewayException('Invalid Melhor Envio OAuth state');
       }
     }
-    const response = await this.http.post<MelhorEnvioTokenResponse>('/oauth/token', {
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        client_id: this.required('MELHOR_ENVIO_CLIENT_ID'),
-        client_secret: this.required('MELHOR_ENVIO_CLIENT_SECRET'),
-        redirect_uri: this.required('MELHOR_ENVIO_REDIRECT_URI'),
-        code,
-      }),
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    });
-    if (!response.ok || !response.data.access_token || !response.data.refresh_token) {
-      this.logger.error('Melhor Envio OAuth authorization failed', {
-        status: response.status,
-        body: response.data,
-      });
-      throw new BadGatewayException('Melhor Envio authorization failed');
-    }
-    await this.saveTokens(response.data);
+    await this.exchangeAuthorizationCode(code);
     this.logger.log('Melhor Envio OAuth authorization succeeded');
   }
 
@@ -271,25 +254,50 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
   private async doRefresh(force: boolean): Promise<string> {
     const [stored] = await this.db.select().from(melhorEnvioTokens).where(eq(melhorEnvioTokens.id, 1)).limit(1);
     if (!force && stored && stored.expiresAt > new Date(Date.now() + 60_000)) return stored.accessToken;
-    if (!stored || stored.refreshExpiresAt <= new Date()) {
-      throw new BadGatewayException('Melhor Envio authorization is required');
+
+    if (stored && stored.refreshExpiresAt > new Date()) {
+      const response = await this.http.post<MelhorEnvioTokenResponse>('/oauth/token', {
+        body: new URLSearchParams({
+          grant_type: 'refresh_token',
+          client_id: this.required('MELHOR_ENVIO_CLIENT_ID'),
+          client_secret: this.required('MELHOR_ENVIO_CLIENT_SECRET'),
+          refresh_token: stored.refreshToken,
+        }),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      });
+      if (!response.ok || !response.data.access_token || !response.data.refresh_token) {
+        this.logger.error('Melhor Envio token refresh failed', { status: response.status, body: response.data });
+        throw new BadGatewayException('Melhor Envio authorization expired; authorize again');
+      }
+      await this.saveTokens(response.data);
+      this.logger.log('Melhor Envio access token refreshed successfully');
+      return response.data.access_token;
     }
+
+    throw new BadGatewayException(
+      'Melhor Envio authorization is required. Authorize the application through /api/v1/orders/shipping/auth/authorize',
+    );
+  }
+
+  private async exchangeAuthorizationCode(code: string): Promise<void> {
     const response = await this.http.post<MelhorEnvioTokenResponse>('/oauth/token', {
       body: new URLSearchParams({
-        grant_type: 'refresh_token',
+        grant_type: 'authorization_code',
         client_id: this.required('MELHOR_ENVIO_CLIENT_ID'),
         client_secret: this.required('MELHOR_ENVIO_CLIENT_SECRET'),
-        refresh_token: stored.refreshToken,
+        redirect_uri: this.required('MELHOR_ENVIO_REDIRECT_URI'),
+        code,
       }),
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     });
     if (!response.ok || !response.data.access_token || !response.data.refresh_token) {
-      this.logger.error('Melhor Envio token refresh failed', { status: response.status, body: response.data });
-      throw new BadGatewayException('Melhor Envio authorization expired; authorize again');
+      this.logger.error('Melhor Envio OAuth authorization failed', {
+        status: response.status,
+        body: response.data,
+      });
+      throw new BadGatewayException('Melhor Envio authorization failed');
     }
     await this.saveTokens(response.data);
-    this.logger.log('Melhor Envio access token refreshed successfully');
-    return response.data.access_token;
   }
 
   private async saveTokens(data: MelhorEnvioTokenResponse) {
