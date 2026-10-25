@@ -1,3 +1,5 @@
+import './instrument';
+import { SentryGlobalFilter } from '@sentry/nestjs/setup';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import {
@@ -13,7 +15,10 @@ import { DocumentationConfig } from '@config/documentation/documentation.config'
 import { LogResponseInterceptor } from '@shared/interceptors/logResponseInterceptor';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    new FastifyAdapter(),
+  );
 
   app.enableShutdownHooks();
   app.setGlobalPrefix('/api');
@@ -22,19 +27,25 @@ async function bootstrap() {
   const documentationConfig = new DocumentationConfig();
   documentationConfig.setupApiReference(`/api/docs`, app);
 
-  app.useGlobalPipes(new StandardSchemaValidationPipe({
-    exceptionFactory: (issues) => new ValidationException(issues),
-  }));
+  app.useGlobalPipes(
+    new StandardSchemaValidationPipe({
+      exceptionFactory: (issues) => new ValidationException(issues),
+    }),
+  );
   app.useGlobalFilters(
     new ValidationExceptionFilter(),
     new HttpExceptionFilter(),
+    new SentryGlobalFilter(app.getHttpAdapter()),
   );
-  app.useGlobalInterceptors(new LogResponseInterceptor())
+  app.useGlobalInterceptors(new LogResponseInterceptor());
 
-  app.useSecurityHeaders()
-  app.enableCsrfProtection()
+  app.useSecurityHeaders();
+  app.enableCsrfProtection();
   app.enableCors({
-    origin: process.env.NODE_ENV === EnviromentStage.PRODUCTION ? 'https://geeknizado.com.br' : '*',
+    origin:
+      process.env.NODE_ENV === EnviromentStage.PRODUCTION
+        ? 'https://geeknizado.com.br'
+        : '*',
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   });
 

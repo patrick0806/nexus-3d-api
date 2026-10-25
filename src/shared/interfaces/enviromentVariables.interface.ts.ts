@@ -21,6 +21,9 @@ export interface EnviromentVariables {
   RESEND_API_KEY: string;
   MAIL_FROM: string;
   APP_URL: string;
+  SENTRY_DSN?: string;
+  SENTRY_ENVIRONMENT?: string;
+  SENTRY_RELEASE?: string;
   SLACK_ORDERS_WEBHOOK_URL?: string;
   AWS_REGION: string;
   AWS_ACCESS_KEY_ID: string;
@@ -104,5 +107,8 @@ export const EnviromentSchema = z.object({
   MELHOR_ENVIO_SENDER_COMPANY_DOCUMENT: z.string().optional(),
   MELHOR_ENVIO_SENDER_STATE_REGISTER: z.string().optional(),
   APP_URL: z.url(),
+  SENTRY_DSN: z.url().optional(),
+  SENTRY_ENVIRONMENT: z.string().optional(),
+  SENTRY_RELEASE: z.string().optional(),
   SLACK_ORDERS_WEBHOOK_URL: z.url().optional(),
 });

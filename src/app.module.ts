@@ -32,6 +32,7 @@ import { HealthModule } from '@modules/health/health.module';
 import { MetricsModule } from '@modules/metrics/metrics.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { NotificationsModule } from '@modules/notifications/notifications.module';
+import { SentryModule } from '@sentry/nestjs/setup';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { NotificationsModule } from '@modules/notifications/notifications.module
       isGlobal: true,
       validationSchema: EnviromentSchema,
     }),
+    SentryModule.forRoot(),
     EventEmitterModule.forRoot(),
     DrizzleModule.forRoot({
       drizzle,

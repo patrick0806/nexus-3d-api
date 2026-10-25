@@ -9,7 +9,7 @@ import {
 @Public()
 @Controller('health')
 export class HealthController {
-  constructor(private readonly health: HealthCheckService) { }
+  constructor(private readonly health: HealthCheckService) {}
 
   @Get()
   @HealthCheck()
