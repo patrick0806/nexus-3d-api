@@ -7,6 +7,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { dbRelations } from '@config/database/schema/relations';
 import { melhorEnvioTokens } from '@config/database/schema';
 import type { EnviromentVariables } from '@shared/interfaces';
+import type { MelhorEnvioPackage } from '@config/database/schema';
 
 export interface ShippingAddressInput {
   zipCode: string;
@@ -39,6 +40,8 @@ export interface ShippingQuote {
   amount: string;
   estimatedDays: number;
   destinationZipCode: string;
+  providerServiceId?: number;
+  packages?: MelhorEnvioPackage[];
 }
 export interface ShippingProvider {
   quote(address: ShippingAddressInput): Promise<ShippingQuote[]>;
@@ -54,11 +57,22 @@ type MelhorEnvioTokenResponse = {
 
 type MelhorEnvioQuote = {
   id?: number | string;
+  service?: number;
   name?: string;
   price?: number | string;
   custom_price?: number | string;
   delivery_time?: number;
   custom_delivery_time?: number;
+  packages?: MelhorEnvioPackage[];
+};
+
+export type CreateMelhorEnvioCartInput = {
+  service: number;
+  from: Record<string, unknown>;
+  to: Record<string, unknown>;
+  products: Array<Record<string, unknown>>;
+  volumes: Array<Record<string, unknown>>;
+  options: Record<string, unknown>;
 };
 
 @Injectable()
@@ -138,7 +152,71 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
       amount: String(quote.custom_price ?? quote.price ?? '0'),
       estimatedDays: quote.custom_delivery_time ?? quote.delivery_time ?? 0,
       destinationZipCode: address.zipCode.replace(/\D/g, ''),
+      providerServiceId: Number(quote.service ?? quote.id),
+      packages: quote.packages,
     }));
+  }
+
+  async createCart(input: CreateMelhorEnvioCartInput) {
+    const response = await this.requestWithToken((token) =>
+      this.http.post<{ id?: string; status?: string }>(
+        '/api/v2/me/cart',
+        { json: input, headers: { Authorization: `Bearer ${token}` } },
+      ),
+    );
+    if (!response.ok || !response.data.id) {
+      this.logger.error('Melhor Envio cart creation failed', {
+        status: response.status,
+        body: response.data,
+      });
+      throw new BadGatewayException('Melhor Envio rejected the cart creation');
+    }
+    this.logger.log(`Melhor Envio cart item created (${response.data.id})`);
+    return response.data;
+  }
+
+  async getShipment(orderId: string) {
+    const response = await this.requestWithToken((token) =>
+      this.http.get<Record<string, unknown>>(`/api/v2/me/orders/${orderId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      }),
+    );
+    if (!response.ok) {
+      this.logger.error('Melhor Envio shipment synchronization failed', {
+        orderId,
+        status: response.status,
+        body: response.data,
+      });
+      throw new BadGatewayException('Could not synchronize Melhor Envio shipment');
+    }
+    return response.data;
+  }
+
+  sender() {
+    const value = (key: keyof EnviromentVariables) => {
+      const result = this.config.get(key, { infer: true });
+      if (!result) throw new BadGatewayException(`${key} is not configured`);
+      return result;
+    };
+    const sender = {
+      name: value('MELHOR_ENVIO_SENDER_NAME'),
+      email: value('MELHOR_ENVIO_SENDER_EMAIL'),
+      phone: value('MELHOR_ENVIO_SENDER_PHONE'),
+      address: value('MELHOR_ENVIO_SENDER_ADDRESS'),
+      number: value('MELHOR_ENVIO_SENDER_NUMBER'),
+      district: value('MELHOR_ENVIO_SENDER_DISTRICT'),
+      city: value('MELHOR_ENVIO_SENDER_CITY'),
+      state_abbr: value('MELHOR_ENVIO_SENDER_STATE'),
+      postal_code: value('MELHOR_ENVIO_ORIGIN_POSTAL_CODE'),
+      ...(this.config.get('MELHOR_ENVIO_SENDER_DOCUMENT', { infer: true })
+        ? { document: this.config.get('MELHOR_ENVIO_SENDER_DOCUMENT', { infer: true }) }
+        : {}),
+      ...(this.config.get('MELHOR_ENVIO_SENDER_COMPANY_DOCUMENT', { infer: true })
+        ? { company_document: this.config.get('MELHOR_ENVIO_SENDER_COMPANY_DOCUMENT', { infer: true }) }
+        : {}),
+      state_register: this.config.get('MELHOR_ENVIO_SENDER_STATE_REGISTER', { infer: true }) ?? '',
+    };
+    return sender;
   }
 
   private async calculate(token: string, payload: object) {
@@ -146,6 +224,19 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
       json: payload,
       headers: { Authorization: `Bearer ${token}` },
     });
+  }
+
+  private async requestWithToken<T>(
+    request: (token: string) => Promise<{ ok: boolean; status: number; data: T }>,
+  ) {
+    let token = await this.accessToken();
+    let response = await request(token);
+    if (response.status === 401) {
+      this.logger.warn('Melhor Envio access token rejected; refreshing token');
+      token = await this.refreshAccessToken(true);
+      response = await request(token);
+    }
+    return response;
   }
 
   private quotePayload(address: ShippingAddressInput) {

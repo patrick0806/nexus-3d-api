@@ -22,8 +22,10 @@ import {
 } from '@shared/repository';
 import {
   MercadoPagoPaymentProvider,
-  FakeShippingProvider,
+  SHIPPING_PROVIDER,
+  type ShippingProvider,
 } from '@shared/providers';
+import { Inject } from '@nestjs/common';
 import type { CheckoutDTO } from './checkout.schema';
 import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
 
@@ -36,7 +38,7 @@ export class CheckoutService {
     private readonly orderRepository: OrderRepository,
     private readonly paymentRepository: PaymentRepository,
     private readonly couponRepository: CouponRepository,
-    private readonly shippingProvider: FakeShippingProvider,
+    @Inject(SHIPPING_PROVIDER) private readonly shippingProvider: ShippingProvider,
     private readonly paymentProvider: MercadoPagoPaymentProvider,
     private readonly notificationMailer: OrderNotificationMailer,
   ) {}
@@ -47,16 +49,6 @@ export class CheckoutService {
     data: CheckoutDTO,
     idempotencyKey: string,
   ) {
-    const quotes = await this.shippingProvider.quote({
-      zipCode: data.shippingAddress.zipCode,
-      state: data.shippingAddress.state ?? '',
-    });
-    const shippingQuote = quotes.find(
-      (quote) => quote.method === data.shippingMethod,
-    );
-    if (!shippingQuote)
-      throw new BadRequestException('Shipping method is not available');
-
     const items = [] as Array<{
       variantId: string;
       productId: string;
@@ -67,6 +59,15 @@ export class CheckoutService {
       unitPrice: string;
       quantity: number;
       total: string;
+    }>;
+    const shippingProducts = [] as Array<{
+      id: string;
+      width: number;
+      height: number;
+      length: number;
+      weight: number;
+      insurance_value: number;
+      quantity: number;
     }>;
     for (const requested of data.items) {
       const variant = await this.variantRepository.findById(
@@ -98,7 +99,26 @@ export class CheckoutService {
         quantity: requested.quantity,
         total: money(unitPrice * requested.quantity),
       });
+      shippingProducts.push({
+        id: variant.sku,
+        width: Number(product.width),
+        height: Number(product.height),
+        length: Number(product.length),
+        weight: Number(product.weight),
+        insurance_value: unitPrice,
+        quantity: requested.quantity,
+      });
     }
+    const quotes = await this.shippingProvider.quote({
+      zipCode: data.shippingAddress.zipCode,
+      state: data.shippingAddress.state ?? '',
+      products: shippingProducts,
+    });
+    const shippingQuote = quotes.find(
+      (quote) => quote.method === data.shippingMethod,
+    );
+    if (!shippingQuote)
+      throw new BadRequestException('Shipping method is not available');
     const subtotal = money(
       items.reduce((sum, item) => sum + Number(item.total), 0),
     );

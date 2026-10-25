@@ -12,7 +12,7 @@ import {
 import type { dbRelations } from '@config/database/schema/relations';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { DatabaseExecutor } from './database-executor';
-import { and, count, eq, ilike, like, SQL } from 'drizzle-orm';
+import { and, count, eq, ilike, isNull, like, ne, or, SQL } from 'drizzle-orm';
 import type {
   PaginatedResponse,
   PaginationDTO,
@@ -44,6 +44,8 @@ export class OrderRepository {
         user: {
           name: users.name,
           email: users.email,
+          cpf: users.cpf,
+          phoneNumber: users.phoneNumber,
         },
       })
       .from(orders)
@@ -64,6 +66,8 @@ export class OrderRepository {
         user: {
           name: users.name,
           email: users.email,
+          cpf: users.cpf,
+          phoneNumber: users.phoneNumber,
         },
       })
       .from(orders)
@@ -172,5 +176,52 @@ export class OrderRepository {
       .where(eq(orders.id, id))
       .returning();
     return order;
+  }
+
+  async updateMelhorEnvioData(
+    id: string,
+    data: {
+      orderId: string;
+      status?: string;
+      response: unknown;
+      trackingCode?: string | null;
+    },
+  ) {
+    const [order] = await this.db
+      .update(orders)
+      .set({
+        melhorEnvioOrderId: data.orderId,
+        melhorEnvioStatus: data.status,
+        melhorEnvioData: data.response,
+        ...(data.trackingCode !== undefined
+          ? { trackingCode: data.trackingCode }
+          : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(orders.id, id))
+      .returning();
+    return order;
+  }
+
+  async claimMelhorEnvioCart(id: string) {
+    const [order] = await this.db
+      .update(orders)
+      .set({ melhorEnvioStatus: 'CREATING', updatedAt: new Date() })
+      .where(
+        and(
+          eq(orders.id, id),
+          isNull(orders.melhorEnvioOrderId),
+          or(isNull(orders.melhorEnvioStatus), ne(orders.melhorEnvioStatus, 'CREATING')),
+        ),
+      )
+      .returning();
+    return order;
+  }
+
+  async markMelhorEnvioError(id: string) {
+    await this.db
+      .update(orders)
+      .set({ melhorEnvioStatus: 'ERROR', updatedAt: new Date() })
+      .where(eq(orders.id, id));
   }
 }

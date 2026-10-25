@@ -32,12 +32,15 @@ import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
 import { UsersRepository } from '@shared/repository';
 import { MelhorEnvioHttpModule } from '@shared/providers/melhor-envio-http.module';
 import { QuoteShippingAuthController } from './contexts/quoteShipping/quoteShipping-auth.controller';
+import { ShippingController } from './contexts/shipping/shipping.controller';
+import { ShippingService } from './contexts/shipping/shipping.service';
 @Module({
   imports: [MercadoPagoHttpModule, MelhorEnvioHttpModule],
   controllers: [
     CheckoutController,
     QuoteShippingController,
     QuoteShippingAuthController,
+    ShippingController,
     ListOrdersController,
     FindOrderByIdController,
     UpdateOrderStatusController,
@@ -52,6 +55,7 @@ import { QuoteShippingAuthController } from './contexts/quoteShipping/quoteShipp
     UpdateOrderStatusService,
     CancelOrderService,
     UpdateTrackingService,
+    ShippingService,
     OrderRepository,
     PaymentRepository,
     ProductRepository,

@@ -104,6 +104,9 @@ export const orders = pgTable(
     shippingQuoteSnapshot: jsonb('shipping_quote_snapshot')
       .$type<ShippingQuoteSnapshot>()
       .notNull(),
+    melhorEnvioOrderId: varchar('melhor_envio_order_id', { length: 100 }),
+    melhorEnvioStatus: varchar('melhor_envio_status', { length: 40 }),
+    melhorEnvioData: jsonb('melhor_envio_data'),
     trackingCode: varchar('tracking_code', { length: 100 }),
     idempotencyKey: varchar('idempotency_key', { length: 255 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -194,6 +197,18 @@ export interface ShippingQuoteSnapshot {
   amount: string;
   estimatedDays: number;
   destinationZipCode: string;
+  providerServiceId?: number;
+  packages?: MelhorEnvioPackage[];
+}
+
+export interface MelhorEnvioPackage {
+  dimensions?: { height: number; width: number; length: number };
+  height?: number;
+  width?: number;
+  length?: number;
+  weight: number | string;
+  insurance_value?: number | string;
+  products?: Array<{ id: string; quantity: number }>;
 }
 
 export type Order = typeof orders.$inferSelect;
