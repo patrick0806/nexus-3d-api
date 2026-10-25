@@ -37,6 +37,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     this.logger.error(
       {
+        category:
+          statusCode >= HttpStatus.INTERNAL_SERVER_ERROR
+            ? 'http.request.error.5xx'
+            : 'http.request.error.4xx',
         code: exception.error,
         message: exception.message,
         details: exceptionResponse,

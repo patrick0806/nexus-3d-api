@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -36,6 +37,8 @@ import {
 
 @Injectable()
 export class CheckoutService {
+  private readonly logger = new Logger(CheckoutService.name);
+
   constructor(
     @InjectDrizzle() private readonly db: NodePgDatabase<typeof dbRelations>,
     private readonly productRepository: ProductRepository,
@@ -235,6 +238,12 @@ export class CheckoutService {
         payment: data.payment,
       });
     } catch (error) {
+      this.logger.error({
+        category: 'order.creation.payment.failed',
+        message: 'Order payment creation failed',
+        orderId: created.order.id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
       await this.paymentRepository.markCreationFailed(
         created.payment.id,
         created.order.id,
@@ -280,6 +289,13 @@ export class CheckoutService {
     void this.eventEmitter
       .emitAsync(ORDER_CREATED_EVENT, orderCreatedEvent)
       .catch(() => undefined);
+    this.logger.log({
+      category: 'order.creation.succeeded',
+      message: 'Order created successfully',
+      orderId: created.order.id,
+      orderNumber: created.order.orderNumber,
+      paymentStatus: payment.status,
+    });
     return { ...created.order, payment, paymentAction: providerPayment.action };
   }
 }

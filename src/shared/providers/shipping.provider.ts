@@ -123,13 +123,18 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
       response = await this.calculate(token, payload);
     }
     if (!response.ok || !Array.isArray(response.data)) {
-      this.logger.error('Melhor Envio shipping quote failed', {
+      this.logger.error({
+        category: 'shipping.melhor_envio.quote.failed',
+        message: 'Melhor Envio shipping quote failed',
         status: response.status,
-        body: response.data,
       });
       throw new BadGatewayException('Melhor Envio rejected the shipping quote');
     }
-    this.logger.log(`Melhor Envio shipping quote succeeded (${response.data.length} services)`);
+    this.logger.log({
+      category: 'shipping.melhor_envio.quote.succeeded',
+      message: 'Melhor Envio shipping quote succeeded',
+      services: response.data.length,
+    });
     return response.data.map((quote) => ({
       method: quote.name ?? String(quote.id ?? 'UNKNOWN'),
       amount: String(quote.custom_price ?? quote.price ?? '0'),
@@ -148,13 +153,17 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
       ),
     );
     if (!response.ok || !response.data.id) {
-      this.logger.error('Melhor Envio cart creation failed', {
+      this.logger.error({
+        category: 'shipping.melhor_envio.cart.failed',
+        message: 'Melhor Envio cart creation failed',
         status: response.status,
-        body: response.data,
       });
       throw new BadGatewayException('Melhor Envio rejected the cart creation');
     }
-    this.logger.log(`Melhor Envio cart item created (${response.data.id})`);
+    this.logger.log({
+      category: 'shipping.melhor_envio.cart.succeeded',
+      message: 'Melhor Envio cart item created',
+    });
     return response.data;
   }
 
@@ -165,10 +174,11 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
       }),
     );
     if (!response.ok) {
-      this.logger.error('Melhor Envio shipment synchronization failed', {
+      this.logger.error({
+        category: 'shipping.melhor_envio.shipment.failed',
+        message: 'Melhor Envio shipment synchronization failed',
         orderId,
         status: response.status,
-        body: response.data,
       });
       throw new BadGatewayException('Could not synchronize Melhor Envio shipment');
     }

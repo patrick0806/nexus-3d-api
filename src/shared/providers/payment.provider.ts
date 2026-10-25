@@ -114,15 +114,22 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
         },
       );
     } catch (error) {
-      this.logger.error('Mercado Pago request failed', error);
+      this.logger.error({
+        category: 'payment.mercadopago.request.failed',
+        message: 'Mercado Pago request failed',
+        orderId: input.orderId,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
       throw new BadGatewayException('Mercado Pago is unavailable');
     }
 
     const body = response.data;
     if (!response.ok || !body.id) {
-      this.logger.error('Mercado Pago rejected the payment request', {
+      this.logger.error({
+        category: 'payment.mercadopago.request.rejected',
+        message: 'Mercado Pago rejected the payment request',
+        orderId: input.orderId,
         status: response.status,
-        body,
       });
       throw new BadGatewayException(
         'Mercado Pago rejected the payment request',

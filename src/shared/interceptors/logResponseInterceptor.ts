@@ -26,6 +26,7 @@ export class LogResponseInterceptor implements NestInterceptor {
                 if (!request.url.includes('health')) {
                     this.logger.log(
                         {
+                            category: 'http.request.success',
                             //...params,
                             level: 'info',
                             timestamp: new Date().toISOString(),
