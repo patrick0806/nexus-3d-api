@@ -10,8 +10,18 @@ import {
   MercadoPagoPaymentProvider,
   mapMercadoPagoStatus,
 } from '@shared/providers';
-import { OrderRepository, PaymentRepository, UsersRepository, WebhookEventRepository } from '@shared/repository';
+import {
+  OrderRepository,
+  PaymentRepository,
+  UsersRepository,
+  WebhookEventRepository,
+} from '@shared/repository';
 import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  PAYMENT_STATUS_UPDATED_EVENT,
+  type PaymentStatusUpdatedEvent,
+} from '@modules/notifications/contexts/paymentStatusUpdated/paymentStatusUpdated.schema';
 
 @Injectable()
 export class MercadoPagoWebhookService {
@@ -23,6 +33,7 @@ export class MercadoPagoWebhookService {
     private readonly orderRepository: OrderRepository,
     private readonly usersRepository: UsersRepository,
     private readonly notificationMailer: OrderNotificationMailer,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async execute(input: {
@@ -32,7 +43,8 @@ export class MercadoPagoWebhookService {
     type?: string;
   }) {
     this.validateSignature(input);
-    if (!input.requestId || !input.paymentId) throw new BadRequestException('Missing webhook identity');
+    if (!input.requestId || !input.paymentId)
+      throw new BadRequestException('Missing webhook identity');
 
     const claimed = await this.webhookEventRepository.claim(
       'MERCADO_PAGO',
@@ -48,27 +60,42 @@ export class MercadoPagoWebhookService {
         return { received: true };
       }
 
-      const providerPayment = await this.paymentProvider.findPayment(input.paymentId);
+      const providerPayment = await this.paymentProvider.findPayment(
+        input.paymentId,
+      );
       if (String(providerPayment.id) !== input.paymentId)
-        throw new BadRequestException('Payment id does not match the notification');
+        throw new BadRequestException(
+          'Payment id does not match the notification',
+        );
 
-      let payment = await this.paymentRepository.findByProviderPaymentId(input.paymentId);
+      let payment = await this.paymentRepository.findByProviderPaymentId(
+        input.paymentId,
+      );
       if (!payment && providerPayment.external_reference) {
         payment = await this.paymentRepository.findByProviderOrderId(
           providerPayment.external_reference,
         );
       }
       if (!payment) {
-        throw new ServiceUnavailableException('Payment is not registered locally yet');
+        throw new ServiceUnavailableException(
+          'Payment is not registered locally yet',
+        );
       }
 
       if (
         payment.providerPaymentId &&
         payment.providerPaymentId !== input.paymentId
       )
-        throw new BadRequestException('Payment id does not match the notification');
-      if (Number(providerPayment.transaction_amount ?? 0) !== Number(payment.amount))
-        throw new BadRequestException('Payment amount does not match the order');
+        throw new BadRequestException(
+          'Payment id does not match the notification',
+        );
+      if (
+        Number(providerPayment.transaction_amount ?? 0) !==
+        Number(payment.amount)
+      )
+        throw new BadRequestException(
+          'Payment amount does not match the order',
+        );
 
       const status = mapMercadoPagoStatus(providerPayment.status);
       const previousStatus = payment.status;
@@ -79,15 +106,40 @@ export class MercadoPagoWebhookService {
           status,
         );
       }
-      await this.paymentRepository.updateFromWebhook(payment.id, payment.orderId, status, providerPayment.status_detail);
-      if (status === 'PAID' && previousStatus !== 'PAID') {
+      const updatedPayment = await this.paymentRepository.updateFromWebhook(
+        payment.id,
+        payment.orderId,
+        status,
+        providerPayment.status_detail,
+      );
+      const effectiveStatus = updatedPayment?.status ?? payment.status;
+      if (
+        (effectiveStatus === 'PAID' || effectiveStatus === 'CANCELLED') &&
+        previousStatus !== effectiveStatus
+      ) {
         const order = await this.orderRepository.findById(payment.orderId);
-        const user = order ? await this.usersRepository.findById(order.userId) : undefined;
-        if (order && user) {
-          void this.notificationMailer.send(user.email, 'paid', {
+        if (order) {
+          const paymentStatusUpdatedEvent: PaymentStatusUpdatedEvent = {
+            orderId: order.id,
             orderNumber: order.orderNumber,
             totalAmount: order.totalAmount,
-          }).catch(() => undefined);
+            previousStatus,
+            status: effectiveStatus,
+          };
+          void this.eventEmitter
+            .emitAsync(PAYMENT_STATUS_UPDATED_EVENT, paymentStatusUpdatedEvent)
+            .catch(() => undefined);
+        }
+        if (effectiveStatus === 'PAID' && order) {
+          const user = await this.usersRepository.findById(order.userId);
+          if (user) {
+            void this.notificationMailer
+              .send(user.email, 'paid', {
+                orderNumber: order.orderNumber,
+                totalAmount: order.totalAmount,
+              })
+              .catch(() => undefined);
+          }
         }
       }
       await this.webhookEventRepository.markProcessed(claimed.event.id);
@@ -120,7 +172,10 @@ export class MercadoPagoWebhookService {
       throw new UnauthorizedException('Invalid Mercado Pago signature');
 
     const timestampSeconds = Number(timestamp);
-    if (!Number.isFinite(timestampSeconds) || Math.abs(Date.now() / 1000 - timestampSeconds) > 300)
+    if (
+      !Number.isFinite(timestampSeconds) ||
+      Math.abs(Date.now() / 1000 - timestampSeconds) > 300
+    )
       throw new UnauthorizedException('Expired Mercado Pago signature');
 
     const manifest = `id:${input.paymentId};request-id:${input.requestId};ts:${timestamp};`;

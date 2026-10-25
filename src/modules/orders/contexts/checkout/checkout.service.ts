@@ -28,6 +28,11 @@ import {
 import { Inject } from '@nestjs/common';
 import type { CheckoutDTO } from './checkout.schema';
 import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  ORDER_CREATED_EVENT,
+  type OrderCreatedEvent,
+} from '@modules/notifications/contexts/orderCreated/orderCreated.schema';
 
 @Injectable()
 export class CheckoutService {
@@ -38,9 +43,11 @@ export class CheckoutService {
     private readonly orderRepository: OrderRepository,
     private readonly paymentRepository: PaymentRepository,
     private readonly couponRepository: CouponRepository,
-    @Inject(SHIPPING_PROVIDER) private readonly shippingProvider: ShippingProvider,
+    @Inject(SHIPPING_PROVIDER)
+    private readonly shippingProvider: ShippingProvider,
     private readonly paymentProvider: MercadoPagoPaymentProvider,
     private readonly notificationMailer: OrderNotificationMailer,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async execute(
@@ -231,7 +238,9 @@ export class CheckoutService {
       await this.paymentRepository.markCreationFailed(
         created.payment.id,
         created.order.id,
-        error instanceof Error ? error.message : 'Payment provider request failed',
+        error instanceof Error
+          ? error.message
+          : 'Payment provider request failed',
       );
       throw error;
     }
@@ -260,6 +269,16 @@ export class CheckoutService {
         orderNumber: created.order.orderNumber,
         totalAmount,
       })
+      .catch(() => undefined);
+    const orderCreatedEvent: OrderCreatedEvent = {
+      orderId: created.order.id,
+      orderNumber: created.order.orderNumber,
+      totalAmount,
+      paymentMethod: data.payment.method,
+      customerEmail: userEmail,
+    };
+    void this.eventEmitter
+      .emitAsync(ORDER_CREATED_EVENT, orderCreatedEvent)
       .catch(() => undefined);
     return { ...created.order, payment, paymentAction: providerPayment.action };
   }

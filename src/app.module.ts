@@ -30,6 +30,8 @@ import { IdempotencyModule } from '@nestjs/idempotency';
 import { DrizzleIdempotencyStore } from '@shared/providers';
 import { HealthModule } from '@modules/health/health.module';
 import { MetricsModule } from '@modules/metrics/metrics.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
+import { NotificationsModule } from '@modules/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -37,6 +39,7 @@ import { MetricsModule } from '@modules/metrics/metrics.module';
       isGlobal: true,
       validationSchema: EnviromentSchema,
     }),
+    EventEmitterModule.forRoot(),
     DrizzleModule.forRoot({
       drizzle,
       connection: process.env.DATABASE_URL,
@@ -84,6 +87,7 @@ import { MetricsModule } from '@modules/metrics/metrics.module';
     WebhooksModule,
     HealthModule,
     MetricsModule,
+    NotificationsModule,
     RouterModule.register([
       { path: 'auth', module: AuthModule },
       { path: 'categories', module: CategoryModule },
