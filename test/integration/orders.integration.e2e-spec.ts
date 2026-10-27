@@ -54,7 +54,7 @@ describe('Orders HTTP integration', () => {
 
   it('returns a public shipping quote', async () => {
     const response = await request(context.server)
-      .post(api('/orders/shipping/quote'))
+      .post(api('/shipping/quote'))
       .send({
         zipCode: '01001-000',
         items: [{ variantId, quantity: 1 }],

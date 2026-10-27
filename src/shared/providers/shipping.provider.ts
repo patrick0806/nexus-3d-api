@@ -97,7 +97,7 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
     url.searchParams.set('redirect_uri', redirectUri);
     url.searchParams.set('response_type', 'code');
     url.searchParams.set('state', state);
-    url.searchParams.set('scope', 'shipping-calculate');
+    url.searchParams.set('scope', 'shipping-calculate cart-write orders-read');
     return url.toString();
   }
 
@@ -285,7 +285,7 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
     }
 
     throw new BadGatewayException(
-      'Melhor Envio authorization is required. Authorize the application through /api/v1/orders/shipping/auth/authorize',
+      'Melhor Envio authorization is required. Authorize the application through /api/v1/shipping/auth/authorize',
     );
   }
 

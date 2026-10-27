@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { SHIPPING_PROVIDER, type ShippingProvider } from '@shared/providers';
 import { ProductRepository, ProductVariantRepository } from '@shared/repository';
-import type { QuoteShippingDTO } from './quoteShipping.schema';
+import type { QuoteShippingDTO } from './quote.schema';
 
 @Injectable()
 export class QuoteShippingService {
@@ -31,10 +31,6 @@ export class QuoteShippingService {
         quantity,
       };
     }));
-    return this.shippingProvider.quote({
-      zipCode,
-      ...shipping,
-      products,
-    });
+    return this.shippingProvider.quote({ zipCode, ...shipping, products });
   }
 }

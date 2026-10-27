@@ -5,9 +5,9 @@ import { API_TAGS } from '@shared/constants';
 import { MelhorEnvioShippingProvider } from '@shared/providers';
 
 @Public()
-@ApiTags(API_TAGS.ORDERS)
-@Controller('shipping/auth')
-export class QuoteShippingAuthController {
+@ApiTags(API_TAGS.SHIPPING)
+@Controller('auth')
+export class ShippingAuthController {
   constructor(private readonly provider: MelhorEnvioShippingProvider) {}
 
   @Get('authorize')

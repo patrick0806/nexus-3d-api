@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { QuoteShippingService } from '@modules/orders/contexts/quoteShipping/quoteShipping.service';
+import { QuoteShippingService } from '@modules/shipping/contexts/quote/quote.service';
 import { FakeShippingProvider } from '@shared/providers';
 import type { ShippingProvider } from '@shared/providers';
 import { ListOrdersService } from '@modules/orders/contexts/list/list.service';

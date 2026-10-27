@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { OrderRepository, ProductRepository } from '@shared/repository';
 import { MelhorEnvioShippingProvider } from '@shared/providers';
 import type { ShippingQuoteSnapshot } from '@config/database/schema';
@@ -13,7 +9,7 @@ export class ShippingService {
     private readonly orderRepository: OrderRepository,
     private readonly productRepository: ProductRepository,
     private readonly shippingProvider: MelhorEnvioShippingProvider,
-  ) { }
+  ) {}
 
   async createCart(orderNumber: string) {
     const order = await this.orderRepository.findByOrderNumber(orderNumber);
@@ -45,35 +41,19 @@ export class ShippingService {
       };
     }));
 
-    const quotes = await this.shippingProvider.quote({
-      zipCode: address.zipCode,
-      state: address.state,
-      products,
-    });
+    const quotes = await this.shippingProvider.quote({ zipCode: address.zipCode, state: address.state, products });
     const selected = quotes.find((quote) => quote.method === order.shippingMethod) as
-      | (ShippingQuoteSnapshot & { providerServiceId?: number })
-      | undefined;
+      | (ShippingQuoteSnapshot & { providerServiceId?: number }) | undefined;
     if (!selected?.providerServiceId || !selected.packages?.length) {
-      throw new BadRequestException(
-        'The order does not have a Melhor Envio quote with service and package data',
-      );
+      throw new BadRequestException('The order does not have a Melhor Envio quote with service and package data');
     }
 
     const volumes = selected.packages.map((item) => {
       const dimensions = item.dimensions ?? item;
-      if (
-        dimensions.height === undefined ||
-        dimensions.width === undefined ||
-        dimensions.length === undefined
-      ) {
+      if (dimensions.height === undefined || dimensions.width === undefined || dimensions.length === undefined) {
         throw new BadRequestException('The Melhor Envio quote has incomplete package dimensions');
       }
-      return {
-        height: Number(dimensions.height),
-        width: Number(dimensions.width),
-        length: Number(dimensions.length),
-        weight: Number(item.weight),
-      };
+      return { height: Number(dimensions.height), width: Number(dimensions.width), length: Number(dimensions.length), weight: Number(item.weight) };
     });
 
     let response;
@@ -94,18 +74,11 @@ export class ShippingService {
           postal_code: address.zipCode.replace(/\D/g, ''),
           country_id: 'BR',
         },
-        products: products.map((item) => ({
-          name: item.name,
-          quantity: String(item.quantity),
-          unitary_value: String(item.insurance_value),
-        })),
+        products: products.map((item) => ({ name: item.name, quantity: String(item.quantity), unitary_value: String(item.insurance_value) })),
         volumes,
         options: {
           platform: 'Geeknizado',
-          insurance_value: products.reduce(
-            (total, item) => total + item.insurance_value * item.quantity,
-            0,
-          ),
+          insurance_value: products.reduce((total, item) => total + item.insurance_value * item.quantity, 0),
           tags: [{ tag: order.orderNumber, url: null }],
           receipt: false,
           own_hand: false,
@@ -117,9 +90,7 @@ export class ShippingService {
     }
 
     const saved = await this.orderRepository.updateMelhorEnvioData(order.id, {
-      orderId: response.id!,
-      status: response.status,
-      response,
+      orderId: response.id!, status: response.status, response,
     });
     return { order: saved, melhorEnvio: response };
   }
@@ -127,9 +98,7 @@ export class ShippingService {
   async sync(orderNumber: string) {
     const order = await this.orderRepository.findByOrderNumber(orderNumber);
     if (!order) throw new NotFoundException('Order not found');
-    if (!order.melhorEnvioOrderId) {
-      throw new BadRequestException('The order has no Melhor Envio shipment');
-    }
+    if (!order.melhorEnvioOrderId) throw new BadRequestException('The order has no Melhor Envio shipment');
     const response = await this.shippingProvider.getShipment(order.melhorEnvioOrderId);
     const saved = await this.orderRepository.updateMelhorEnvioData(order.id, {
       orderId: order.melhorEnvioOrderId,

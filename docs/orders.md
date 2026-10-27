@@ -29,7 +29,7 @@ O checkout do front-end deve seguir esta ordem:
 
 ### Cotar frete
 
-`POST /api/v1/orders/shipping/quote`
+`POST /api/v1/shipping/quote`
 
 Esta é a única rota pública do contexto de pedidos.
 
@@ -48,20 +48,20 @@ Esta é a única rota pública do contexto de pedidos.
 
 O provider Melhor Envio usa `custom_price` e `custom_delivery_time` quando retornados pela API. `originPostalCode` pode ser omitido quando `MELHOR_ENVIO_ORIGIN_POSTAL_CODE` estiver configurado. Dimensões, peso e valor segurado são lidos do produto raiz no banco; o cliente envia somente o ID da variante e a quantidade.
 
-Para autorizar o aplicativo no sandbox, abra `GET /api/v1/orders/shipping/auth/authorize`, autorize o aplicativo e deixe o Melhor Envio redirecionar para a `MELHOR_ENVIO_REDIRECT_URI` configurada. O callback `GET /api/v1/orders/shipping/auth/callback` troca o `code` por tokens e os salva no banco. Os tokens são renovados automaticamente; se o refresh token também expirar, repita a autorização.
+Para autorizar o aplicativo no sandbox, abra `GET /api/v1/shipping/auth/authorize`, autorize o aplicativo e deixe o Melhor Envio redirecionar para a `MELHOR_ENVIO_REDIRECT_URI` configurada. O callback `GET /api/v1/shipping/auth/callback` troca o `code` por tokens e os salva no banco. Os tokens são renovados automaticamente; se o refresh token também expirar, repita a autorização.
 
 ### Operação administrativa do envio
 
 Depois que o pedido estiver pago, um administrador pode criar o envio no carrinho com:
 
 ```text
-POST /api/v1/orders/{orderNumber}/shipping/cart
+POST /api/v1/shipping/{orderNumber}/cart
 ```
 
 Essa operação é idempotente: se o envio já tiver sido criado, ela retorna o envio existente. O pagamento continua sendo feito manualmente no painel do Melhor Envio nesta primeira etapa. Para consultar o estado atualizado:
 
 ```text
-POST /api/v1/orders/{orderNumber}/shipping/sync
+POST /api/v1/shipping/{orderNumber}/sync
 ```
 
 O remetente usado no carrinho deve ser configurado nas variáveis `MELHOR_ENVIO_SENDER_*`. O pedido precisa ter sido cotado pelo provider Melhor Envio para que o ID do serviço e os pacotes calculados sejam preservados.
@@ -71,7 +71,7 @@ Variáveis necessárias para o provider:
 ```text
 MELHOR_ENVIO_CLIENT_ID=...
 MELHOR_ENVIO_CLIENT_SECRET=...
-MELHOR_ENVIO_REDIRECT_URI=https://sua-api.example.com/api/v1/orders/shipping/auth/callback
+MELHOR_ENVIO_REDIRECT_URI=https://sua-api.example.com/api/v1/shipping/auth/callback
 MELHOR_ENVIO_ORIGIN_POSTAL_CODE=96020360
 MELHOR_ENVIO_BASE_URL=https://sandbox.melhorenvio.com.br
 MELHOR_ENVIO_USER_AGENT=Nexus 3D (contato tecnico)

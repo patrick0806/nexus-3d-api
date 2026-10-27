@@ -24,6 +24,7 @@ import { AuthorizationModule } from '@nestjs/authorization';
 import { dbRelations } from '@config/database/schema/relations';
 import { ProductModule } from '@modules/products/products.module';
 import { OrdersModule } from '@modules/orders/orders.module';
+import { ShippingModule } from '@modules/shipping/shipping.module';
 import { CouponsModule } from '@modules/coupons/coupons.module';
 import { WebhooksModule } from '@modules/webhooks/webhooks.module';
 import { IdempotencyModule } from '@nestjs/idempotency';
@@ -85,6 +86,7 @@ import { SentryModule } from '@sentry/nestjs/setup';
     ProductModule,
     UsersModule,
     OrdersModule,
+    ShippingModule,
     CouponsModule,
     WebhooksModule,
     HealthModule,
@@ -96,6 +98,7 @@ import { SentryModule } from '@sentry/nestjs/setup';
       { path: 'products', module: ProductModule },
       { path: 'users', module: UsersModule },
       { path: 'orders', module: OrdersModule },
+      { path: 'shipping', module: ShippingModule },
       { path: 'coupons', module: CouponsModule },
       { path: 'metrics', module: MetricsModule },
     ]),
