@@ -240,6 +240,27 @@ O endpoint valida a máquina de estados. O painel não deve oferecer transiçõe
 
 O código é inserido manualmente pelo administrador. Depois da atualização, o cliente consegue visualizar o código no detalhe do próprio pedido.
 
+### Alterar endereço de entrega
+
+`PATCH /api/v1/orders/:id/address`
+
+Somente administradores podem alterar o endereço salvo no pedido. O corpo usa o mesmo formato do endereço enviado no checkout:
+
+```json
+{
+  "recipientName": "Cliente da Integração",
+  "zipCode": "01001-000",
+  "street": "Rua Nova",
+  "number": "100",
+  "complement": "Apto 12",
+  "neighborhood": "Centro",
+  "city": "São Paulo",
+  "state": "SP"
+}
+```
+
+A alteração atualiza somente o snapshot do endereço. Valores, método e cotação do frete permanecem os mesmos.
+
 ## Notificações
 
 O módulo envia notificações mínimas por e-mail para:

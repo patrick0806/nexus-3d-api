@@ -14,6 +14,10 @@ export const shippingAddressSchema = z.object({
     .transform((value) => value.toUpperCase()),
 });
 
+export type ShippingAddressDTO = z.infer<typeof shippingAddressSchema> & {
+  state: string;
+};
+
 const cardPaymentSchema = z.object({
   method: z.literal('CARD'),
   token: z.string().min(1),

@@ -178,6 +178,18 @@ export class OrderRepository {
     return order;
   }
 
+  async updateShippingAddress(
+    id: string,
+    shippingAddressSnapshot: Order['shippingAddressSnapshot'],
+  ): Promise<Order | undefined> {
+    const [order] = await this.db
+      .update(orders)
+      .set({ shippingAddressSnapshot, updatedAt: new Date() })
+      .where(eq(orders.id, id))
+      .returning();
+    return order;
+  }
+
   async updateMelhorEnvioData(
     id: string,
     data: {

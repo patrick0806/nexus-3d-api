@@ -26,6 +26,8 @@ import { UpdateTrackingController } from './contexts/updateTracking/updateTracki
 import { UpdateTrackingService } from './contexts/updateTracking/updateTracking.service';
 import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
 import { UsersRepository } from '@shared/repository';
+import { UpdateOrderAddressController } from './contexts/updateAddress/updateAddress.controller';
+import { UpdateOrderAddressService } from './contexts/updateAddress/updateAddress.service';
 @Module({
   imports: [MercadoPagoHttpModule, ShippingModule],
   controllers: [
@@ -35,6 +37,7 @@ import { UsersRepository } from '@shared/repository';
     UpdateOrderStatusController,
     CancelOrderController,
     UpdateTrackingController,
+    UpdateOrderAddressController,
   ],
   providers: [
     CheckoutService,
@@ -43,6 +46,7 @@ import { UsersRepository } from '@shared/repository';
     UpdateOrderStatusService,
     CancelOrderService,
     UpdateTrackingService,
+    UpdateOrderAddressService,
     OrderRepository,
     PaymentRepository,
     ProductRepository,

@@ -181,6 +181,28 @@ describe('Orders HTTP integration', () => {
       }),
     );
 
+    const address = await authenticated(
+      request(context.server).patch(api(`/orders/${createdOrderId}/address`)),
+      context.sessionCookie,
+    ).send({
+      recipientName: 'Integration Customer Updated',
+      zipCode: '01310-100',
+      street: 'Avenida Paulista',
+      number: '1000',
+      neighborhood: 'Bela Vista',
+      city: 'São Paulo',
+      state: 'sp',
+    });
+    expect(address.status).toBe(200);
+    expect(address.body.shippingAddressSnapshot).toEqual(
+      expect.objectContaining({
+        recipientName: 'Integration Customer Updated',
+        zipCode: '01310-100',
+        street: 'Avenida Paulista',
+        state: 'SP',
+      }),
+    );
+
     const paid = await authenticated(
       request(context.server).patch(api(`/orders/${createdOrderId}/status`)),
       context.sessionCookie,
