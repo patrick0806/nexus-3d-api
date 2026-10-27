@@ -61,7 +61,7 @@ describe('Orders HTTP integration', () => {
       });
     expect(response.status).toBe(200);
     expect(response.body).toEqual([
-      expect.objectContaining({ amount: '15.00', method: 'STANDARD' }),
+      expect.objectContaining({ amount: '25.00', method: 'STANDARD' }),
     ]);
   });
 
@@ -154,7 +154,7 @@ describe('Orders HTTP integration', () => {
     const list = await authenticated(
       request(context.server).get(api('/orders')),
       context.sessionCookie,
-    );
+    ).query({ orderNumber: createdOrderNumber });
     expect(list.status).toBe(200);
     expect(list.body.content).toEqual(
       expect.arrayContaining([

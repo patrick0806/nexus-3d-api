@@ -7,9 +7,16 @@ import request from 'supertest';
 import type { Test as SuperTestRequest } from 'supertest';
 import type { Server } from 'node:http';
 import { AppModule } from '../../../src/app.module';
+import { OrderCreatedNotificationService } from '../../../src/modules/notifications/contexts/orderCreated/orderCreated.service';
 import { HttpExceptionFilter, ValidationExceptionFilter } from '@shared/filters';
 import { ValidationException } from '@shared/exceptions';
-import { ImageProviderService, SHIPPING_PROVIDER, FakeShippingProvider } from '@shared/providers';
+import {
+    FakePaymentProvider,
+    FakeShippingProvider,
+    ImageProviderService,
+    MercadoPagoPaymentProvider,
+    SHIPPING_PROVIDER,
+} from '@shared/providers';
 
 export const api = (path: string) => `/api/v1${path}`;
 
@@ -56,6 +63,8 @@ export async function createIntegrationContext(): Promise<IntegrationContext> {
     const pool = new Pool({ connectionString: process.env.DATABASE_URL });
     await pool.query('SELECT 1');
     await cleanIntegrationData(pool);
+    // Keep integration tests local even when dotenv loads the developer's .env.
+    delete process.env.SLACK_ORDERS_WEBHOOK_URL;
 
     const deletedImageKeys: string[] = [];
     const imageProvider = {
@@ -70,6 +79,10 @@ export async function createIntegrationContext(): Promise<IntegrationContext> {
         .useValue(imageProvider)
         .overrideProvider(SHIPPING_PROVIDER)
         .useClass(FakeShippingProvider)
+        .overrideProvider(MercadoPagoPaymentProvider)
+        .useClass(FakePaymentProvider)
+        .overrideProvider(OrderCreatedNotificationService)
+        .useValue({ handle: async () => undefined })
         .compile();
     const app = moduleFixture.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
     app.setGlobalPrefix('/api');

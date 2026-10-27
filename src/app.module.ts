@@ -56,11 +56,11 @@ import { CepModule } from '@modules/cep/cep.module';
         from: configService.getOrThrow<string>('MAIL_FROM'),
         transport:
           configService.getOrThrow<string>('NODE_ENV') ===
-          EnviromentStage.DEVELOPMENT
+            EnviromentStage.DEVELOPMENT || configService.getOrThrow('NODE_ENV') === EnviromentStage.TEST
             ? new LogMailTransport()
             : new ResendTransport({
-                apiKey: configService.getOrThrow<string>('RESEND_API_KEY'),
-              }),
+              apiKey: configService.getOrThrow<string>('RESEND_API_KEY'),
+            }),
         templates: new FileTemplateEngine({
           dir: join(process.cwd(), 'src/shared/mail/templates'),
           layout: 'layout',
@@ -113,4 +113,4 @@ import { CepModule } from '@modules/cep/cep.module';
     { provide: APP_GUARD, useClass: AuthThrottlerGuard },
   ],
 })
-export class AppModule {}
+export class AppModule { }
