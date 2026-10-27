@@ -65,6 +65,9 @@ export class ShippingService {
           name: order.user.name,
           email: order.user.email,
           ...(order.user.cpf ? { document: order.user.cpf.replace(/\D/g, '') } : {}),
+          ...(order.user.phoneNumber
+            ? { phone: order.user.phoneNumber.replace(/\D/g, '') }
+            : {}),
           address: address.street,
           number: address.number,
           complement: address.complement ?? '',

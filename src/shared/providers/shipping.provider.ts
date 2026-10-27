@@ -75,6 +75,12 @@ export type CreateMelhorEnvioCartInput = {
   options: Record<string, unknown>;
 };
 
+type MelhorEnvioCartResponse = {
+  id?: string;
+  status?: string;
+  [key: string]: unknown;
+};
+
 @Injectable()
 export class MelhorEnvioShippingProvider implements ShippingProvider {
   private readonly logger = new Logger(MelhorEnvioShippingProvider.name);
@@ -147,7 +153,7 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
 
   async createCart(input: CreateMelhorEnvioCartInput) {
     const response = await this.requestWithToken((token) =>
-      this.http.post<{ id?: string; status?: string }>(
+      this.http.post<MelhorEnvioCartResponse>(
         '/api/v2/me/cart',
         { json: input, headers: { Authorization: `Bearer ${token}` } },
       ),
@@ -157,6 +163,16 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
         category: 'shipping.melhor_envio.cart.failed',
         message: 'Melhor Envio cart creation failed',
         status: response.status,
+        response: response.data,
+        request: {
+          service: input.service,
+          productsCount: input.products.length,
+          volumesCount: input.volumes.length,
+          hasSenderDocument: Boolean(input.from.document),
+          hasSenderCompanyDocument: Boolean(input.from.company_document),
+          hasRecipientDocument: Boolean(input.to.document),
+          hasRecipientPhone: Boolean(input.to.phone),
+        },
       });
       throw new BadGatewayException('Melhor Envio rejected the cart creation');
     }
