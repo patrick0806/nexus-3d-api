@@ -9,3 +9,4 @@ export { PaymentRepository } from './payment.repository';
 export { CouponRepository } from './coupon.repository';
 export { WebhookEventRepository } from './webhookEvent.repository';
 export { MetricsRepository } from './metrics.repository';
+export { CepAddressRepository } from './cep-address.repository';

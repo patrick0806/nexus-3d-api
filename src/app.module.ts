@@ -34,6 +34,7 @@ import { MetricsModule } from '@modules/metrics/metrics.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { NotificationsModule } from '@modules/notifications/notifications.module';
 import { SentryModule } from '@sentry/nestjs/setup';
+import { CepModule } from '@modules/cep/cep.module';
 
 @Module({
   imports: [
@@ -92,6 +93,7 @@ import { SentryModule } from '@sentry/nestjs/setup';
     HealthModule,
     MetricsModule,
     NotificationsModule,
+    CepModule,
     RouterModule.register([
       { path: 'auth', module: AuthModule },
       { path: 'categories', module: CategoryModule },
@@ -101,6 +103,7 @@ import { SentryModule } from '@sentry/nestjs/setup';
       { path: 'shipping', module: ShippingModule },
       { path: 'coupons', module: CouponsModule },
       { path: 'metrics', module: MetricsModule },
+      { path: 'cep', module: CepModule },
     ]),
   ],
   controllers: [],

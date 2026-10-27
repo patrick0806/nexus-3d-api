@@ -9,4 +9,5 @@ export const API_TAGS = {
   COUPONS: 'Coupons',
   WEBHOOKS: 'Webhooks',
   METRICS: 'Metrics',
+  CEP: 'CEP',
 };
