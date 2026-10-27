@@ -109,6 +109,20 @@ describe('MercadoPagoPaymentProvider', () => {
     expect(mapMercadoPagoStatus('in_process')).toBe('PROCESSING');
   });
 
+  it('builds a boleto CNPJ payment without optional card fields or address', async () => {
+    const mocks = makeProvider({ ok: true, status: 201, data: { id: 789, status: 'pending' } });
+    await mocks.provider.createPayment({
+      ...input,
+      payerAddress: undefined,
+      payment: { method: 'BOLETO', installments: 1, payerEmail: 'company@example.com', payerDocument: '12.345.678/0001-90' },
+    });
+    expect(mocks.http.post.mock.calls[0][1].json).toMatchObject({
+      payment_method_id: 'bolbradesco',
+      payer: { identification: { type: 'CNPJ', number: '12345678000190' } },
+    });
+    expect(mocks.http.post.mock.calls[0][1].json.payer.address).toBeUndefined();
+  });
+
   it('converts network and provider failures to BadGatewayException', async () => {
     const network = makeProvider();
     network.http.post.mockRejectedValue(new Error('timeout'));

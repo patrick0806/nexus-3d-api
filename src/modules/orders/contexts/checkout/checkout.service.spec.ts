@@ -293,4 +293,15 @@ describe('CheckoutService', () => {
     await expect(mocks.service.execute('user-1', 'customer@example.com', baseData, 'checkout-key')).resolves.toMatchObject({ id: 'order-1' });
     await Promise.resolve();
   });
+
+  it('handles variants without discounts and addresses without state', async () => {
+    const mocks = makeService({ variant: {
+      id: 'variant-1', productId: 'product-1', name: 'Standard', sku: 'SKU-1', status: 'ACTIVE', price: '100.00', discount: undefined, discountType: 'PERCENTAGE',
+    } });
+    await mocks.service.execute('user-1', 'customer@example.com', {
+      ...baseData,
+      shippingAddress: { ...address, state: undefined },
+    } as never, 'checkout-key');
+    expect(mocks.shippingProvider.quote).toHaveBeenCalledWith(expect.objectContaining({ state: '' }));
+  });
 });
