@@ -7,7 +7,10 @@ import { UserRole } from '@config/database/schema';
 import type { AuthUser } from '@modules/auth/auth-types';
 import { OrderRepository } from '@shared/repository';
 import { UsersRepository } from '@shared/repository';
-import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
+import {
+  OrderNotificationMailer,
+  toOrderNotificationData,
+} from '@shared/mail/orderNotification.mailer';
 @Injectable()
 export class CancelOrderService {
   constructor(
@@ -25,12 +28,18 @@ export class CancelOrderService {
         'Only pending payment orders can be cancelled',
       );
     const cancelled = await this.orderRepository.cancel(id);
-    const customer = await this.usersRepository.findById(user.id);
+    const customer = await this.usersRepository.findById(order.userId);
     if (cancelled && customer)
       void this.notificationMailer
         .send(customer.email, 'cancelled', {
-          orderNumber: cancelled.orderNumber,
-          totalAmount: cancelled.totalAmount,
+          ...toOrderNotificationData({
+            ...order,
+            ...cancelled,
+            items: order.items,
+            payment: order.payment
+              ? { ...order.payment, status: 'CANCELLED' }
+              : undefined,
+          }),
         })
         .catch(() => undefined);
     return cancelled;

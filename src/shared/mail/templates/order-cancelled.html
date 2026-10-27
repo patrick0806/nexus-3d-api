@@ -2,4 +2,18 @@
 <h1 class="title">Seu pedido foi cancelado</h1>
 <p class="lead">O pedido <strong>{{orderNumber}}</strong> foi cancelado e não seguirá para processamento.</p>
 <div class="status status-danger"><span class="status-label">Cancelado</span>Se você acredita que isso aconteceu por engano, entre em contato com nosso atendimento.</div>
-<table role="presentation" class="summary"><tr class="total"><td>Valor do pedido</td><td>{{totalAmount}}</td></tr></table>
+<table role="presentation" class="summary">
+  <tr><td>Forma de pagamento</td><td>{{paymentMethod}} ({{installments}}x)</td></tr>
+  <tr><td>Status do pagamento</td><td>{{paymentStatusLabel}}</td></tr>
+  <tr><td>Subtotal</td><td>{{subtotal}}</td></tr>
+  <tr><td>Descontos</td><td>- {{discountAmount}}</td></tr>
+  {{#if couponCode}}<tr><td>Cupom</td><td>{{couponCode}}</td></tr>{{/if}}
+  <tr><td>Frete ({{shippingMethod}})</td><td>{{shippingAmount}}</td></tr>
+  <tr class="total"><td>Valor do pedido</td><td>{{totalAmount}}</td></tr>
+</table>
+<h2 class="section-title">Itens do pedido</h2>
+<table role="presentation" class="items">
+  {{#each items}}<tr><td><strong>{{productName}}</strong><br><span>{{variantName}} · SKU {{sku}} · {{quantity}}x {{unitPrice}}</span></td><td>{{total}}</td></tr>{{/each}}
+</table>
+<h2 class="section-title">Endereço de entrega</h2>
+<p class="text">{{shippingAddress.recipientName}}<br>{{shippingAddress.street}}, {{shippingAddress.number}}{{#if shippingAddress.complement}} - {{shippingAddress.complement}}{{/if}}<br>{{shippingAddress.neighborhood}} · {{shippingAddress.city}} - {{shippingAddress.state}}<br>CEP {{shippingAddress.zipCode}}</p>

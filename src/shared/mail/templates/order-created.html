@@ -1,5 +1,21 @@
 <p class="eyebrow">Pedido recebido</p>
 <h1 class="title">Obrigado pela sua compra</h1>
 <p class="lead">Recebemos o pedido <strong>{{orderNumber}}</strong> e já estamos preparando os próximos passos.</p>
-<table role="presentation" class="summary"><tr class="total"><td>Total do pedido</td><td>{{totalAmount}}</td></tr></table>
+<table role="presentation" class="summary">
+  <tr><td>Status do pedido</td><td>{{statusLabel}}</td></tr>
+  <tr><td>Pagamento</td><td>{{paymentMethod}} ({{installments}}x)</td></tr>
+</table>
+<h2 class="section-title">Itens do pedido</h2>
+<table role="presentation" class="items">
+  {{#each items}}<tr><td><strong>{{productName}}</strong><br><span>{{variantName}} · SKU {{sku}} · {{quantity}}x {{unitPrice}}</span></td><td>{{total}}</td></tr>{{/each}}
+</table>
+<table role="presentation" class="summary">
+  <tr><td>Subtotal</td><td>{{subtotal}}</td></tr>
+  <tr><td>Descontos</td><td>- {{discountAmount}}</td></tr>
+  {{#if couponCode}}<tr><td>Cupom</td><td>{{couponCode}}</td></tr>{{/if}}
+  <tr><td>Frete ({{shippingMethod}})</td><td>{{shippingAmount}}</td></tr>
+  <tr class="total"><td>Total do pedido</td><td>{{totalAmount}}</td></tr>
+</table>
+<h2 class="section-title">Endereço de entrega</h2>
+<p class="text">{{shippingAddress.recipientName}}<br>{{shippingAddress.street}}, {{shippingAddress.number}}{{#if shippingAddress.complement}} - {{shippingAddress.complement}}{{/if}}<br>{{shippingAddress.neighborhood}} · {{shippingAddress.city}} - {{shippingAddress.state}}<br>CEP {{shippingAddress.zipCode}}</p>
 <p class="text">Você receberá uma nova atualização assim que o pagamento for confirmado.</p>

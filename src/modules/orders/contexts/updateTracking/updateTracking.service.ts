@@ -2,7 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { OrderRepository } from '@shared/repository';
 import type { UpdateTrackingDTO } from './updateTracking.schema';
 import { UsersRepository } from '@shared/repository';
-import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
+import {
+  OrderNotificationMailer,
+  toOrderNotificationData,
+} from '@shared/mail/orderNotification.mailer';
 @Injectable()
 export class UpdateTrackingService {
   constructor(
@@ -22,9 +25,12 @@ export class UpdateTrackingService {
       if (customer)
         void this.notificationMailer
           .send(customer.email, 'tracking', {
-            orderNumber: updated.orderNumber,
-            totalAmount: updated.totalAmount,
-            trackingCode,
+            ...toOrderNotificationData({
+              ...order,
+              ...updated,
+              items: order.items,
+              payment: order.payment,
+            }),
           })
           .catch(() => undefined);
     }

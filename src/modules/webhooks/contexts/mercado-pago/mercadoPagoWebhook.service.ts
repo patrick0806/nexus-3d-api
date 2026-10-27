@@ -16,7 +16,10 @@ import {
   UsersRepository,
   WebhookEventRepository,
 } from '@shared/repository';
-import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
+import {
+  OrderNotificationMailer,
+  toOrderNotificationData,
+} from '@shared/mail/orderNotification.mailer';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   PAYMENT_STATUS_UPDATED_EVENT,
@@ -135,8 +138,16 @@ export class MercadoPagoWebhookService {
           if (user) {
             void this.notificationMailer
               .send(user.email, 'paid', {
-                orderNumber: order.orderNumber,
-                totalAmount: order.totalAmount,
+                ...toOrderNotificationData(order),
+              })
+              .catch(() => undefined);
+          }
+        } else if (effectiveStatus === 'CANCELLED' && order) {
+          const user = await this.usersRepository.findById(order.userId);
+          if (user) {
+            void this.notificationMailer
+              .send(user.email, 'cancelled', {
+                ...toOrderNotificationData(order),
               })
               .catch(() => undefined);
           }

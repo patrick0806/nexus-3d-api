@@ -7,7 +7,10 @@ import { OrderRepository } from '@shared/repository';
 import type { Order } from '@config/database/schema';
 import type { UpdateOrderStatusDTO } from './updateStatus.schema';
 import { UsersRepository } from '@shared/repository';
-import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
+import {
+  OrderNotificationMailer,
+  toOrderNotificationData,
+} from '@shared/mail/orderNotification.mailer';
 const transitions: Record<Order['status'], readonly Order['status'][]> = {
   PENDING_PAYMENT: ['PAID', 'CANCELLED'],
   PAID: ['COMPLETED'],
@@ -34,8 +37,14 @@ export class UpdateOrderStatusService {
       if (user)
         void this.notificationMailer
           .send(user.email, 'paid', {
-            orderNumber: updated.orderNumber,
-            totalAmount: updated.totalAmount,
+            ...toOrderNotificationData({
+              ...order,
+              ...updated,
+              items: order.items,
+              payment: order.payment
+                ? { ...order.payment, status: 'PAID' }
+                : undefined,
+            }),
           })
           .catch(() => undefined);
     }

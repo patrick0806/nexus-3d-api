@@ -28,7 +28,10 @@ import {
 } from '@shared/providers';
 import { Inject } from '@nestjs/common';
 import type { CheckoutDTO } from './checkout.schema';
-import { OrderNotificationMailer } from '@shared/mail/orderNotification.mailer';
+import {
+  OrderNotificationMailer,
+  toOrderNotificationData,
+} from '@shared/mail/orderNotification.mailer';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   ORDER_CREATED_EVENT,
@@ -275,8 +278,18 @@ export class CheckoutService {
     }
     void this.notificationMailer
       .send(userEmail, 'created', {
-        orderNumber: created.order.orderNumber,
-        totalAmount,
+        ...toOrderNotificationData({
+          ...created.order,
+          items: items.map((item) => ({
+            productNameSnapshot: item.productName,
+            variantNameSnapshot: item.variantName,
+            skuSnapshot: item.sku,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            total: item.total,
+          })),
+          payment,
+        }),
       })
       .catch(() => undefined);
     const orderCreatedEvent: OrderCreatedEvent = {
