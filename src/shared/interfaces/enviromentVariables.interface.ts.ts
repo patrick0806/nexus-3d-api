@@ -52,7 +52,6 @@ export interface EnviromentVariables {
   MELHOR_ENVIO_SENDER_CITY?: string;
   MELHOR_ENVIO_SENDER_STATE?: string;
   MELHOR_ENVIO_SENDER_DOCUMENT?: string;
-  MELHOR_ENVIO_SENDER_COMPANY_DOCUMENT?: string;
   MELHOR_ENVIO_SENDER_STATE_REGISTER?: string;
 }
 
@@ -106,7 +105,6 @@ export const EnviromentSchema = z.object({
   MELHOR_ENVIO_SENDER_CITY: z.string().optional(),
   MELHOR_ENVIO_SENDER_STATE: z.string().length(2).optional(),
   MELHOR_ENVIO_SENDER_DOCUMENT: z.string().optional(),
-  MELHOR_ENVIO_SENDER_COMPANY_DOCUMENT: z.string().optional(),
   MELHOR_ENVIO_SENDER_STATE_REGISTER: z.string().optional(),
   APP_URL: z.url(),
   SENTRY_DSN: z.url().optional(),

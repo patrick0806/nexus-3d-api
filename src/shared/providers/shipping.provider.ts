@@ -207,6 +207,13 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
       if (!result) throw new BadGatewayException(`${key} is not configured`);
       return result;
     };
+    const senderDocument = String(value('MELHOR_ENVIO_SENDER_DOCUMENT')).replace(/\D/g, '');
+    if (senderDocument.length !== 11 && senderDocument.length !== 14) {
+      throw new BadGatewayException(
+        'MELHOR_ENVIO_SENDER_DOCUMENT must contain 11 digits (CPF) or 14 digits (CNPJ)',
+      );
+    }
+
     const sender = {
       name: value('MELHOR_ENVIO_SENDER_NAME'),
       email: value('MELHOR_ENVIO_SENDER_EMAIL'),
@@ -217,12 +224,9 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
       city: value('MELHOR_ENVIO_SENDER_CITY'),
       state_abbr: value('MELHOR_ENVIO_SENDER_STATE'),
       postal_code: value('MELHOR_ENVIO_ORIGIN_POSTAL_CODE'),
-      ...(this.config.get('MELHOR_ENVIO_SENDER_DOCUMENT', { infer: true })
-        ? { document: this.config.get('MELHOR_ENVIO_SENDER_DOCUMENT', { infer: true }) }
-        : {}),
-      ...(this.config.get('MELHOR_ENVIO_SENDER_COMPANY_DOCUMENT', { infer: true })
-        ? { company_document: this.config.get('MELHOR_ENVIO_SENDER_COMPANY_DOCUMENT', { infer: true }) }
-        : {}),
+      ...(senderDocument.length === 11
+        ? { document: senderDocument }
+        : { company_document: senderDocument }),
       state_register: this.config.get('MELHOR_ENVIO_SENDER_STATE_REGISTER', { infer: true }) ?? '',
     };
     return sender;
