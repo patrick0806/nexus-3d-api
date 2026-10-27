@@ -30,6 +30,8 @@ import { CreateProductImageController } from './contexts/createImage/create.cont
 import { CreateProductImageService } from './contexts/createImage/create.service';
 import { DeleteProductImageController } from './contexts/deleteImage/delete.controller';
 import { DeleteProductImageService } from './contexts/deleteImage/delete.service';
+import { OrderProductImagesController } from './contexts/orderImages/order.controller';
+import { OrderProductImagesService } from './contexts/orderImages/order.service';
 
 @Module({
     controllers: [
@@ -44,6 +46,7 @@ import { DeleteProductImageService } from './contexts/deleteImage/delete.service
         CreateUploadUrlController,
         CreateProductImageController,
         DeleteProductImageController,
+        OrderProductImagesController,
     ],
     providers: [
         AdminPolicy,
@@ -65,6 +68,7 @@ import { DeleteProductImageService } from './contexts/deleteImage/delete.service
         CreateUploadUrlService,
         CreateProductImageService,
         DeleteProductImageService,
+        OrderProductImagesService,
     ]
 })
 export class ProductModule { }

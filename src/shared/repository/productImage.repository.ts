@@ -76,6 +76,20 @@ export class ProductImageRepository {
         return updated;
     }
 
+    async updatePositions(
+        positions: Array<{ id: string; position: number }>,
+        executor: DatabaseExecutor = this.db,
+    ): Promise<ProductImage[]> {
+        const updatedImages: ProductImage[] = [];
+
+        for (const image of positions) {
+            const updated = await this.update(image.id, { position: image.position }, executor);
+            if (updated) updatedImages.push(updated);
+        }
+
+        return updatedImages;
+    }
+
     async delete(productId: string, imageId: string, executor: DatabaseExecutor = this.db) {
         await executor.delete(productImages)
             .where(and(eq(productImages.productId, productId), eq(productImages.id, imageId)))

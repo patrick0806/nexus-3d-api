@@ -229,6 +229,22 @@ O fluxo de imagens é dividido em duas etapas:
 
    `DELETE /api/v1/products/:productId/images/:imageId`
 
+5. Ordenar as imagens do produto ou de uma variação:
+
+   `PATCH /api/v1/products/:productId/images/order`
+
+   ```json
+   {
+     "variantId": "variant-uuid",
+     "images": [
+       { "id": "image-uuid-2", "position": 0 },
+       { "id": "image-uuid-1", "position": 1 }
+     ]
+   }
+   ```
+
+   `variantId` é opcional. Sem ele, a ordenação se aplica somente às imagens do produto; com ele, somente às imagens da variação informada.
+
 O front-end administrativo deve aguardar a confirmação do upload antes de salvar a referência da imagem no produto. Também deve exibir estado de carregamento e permitir repetir o upload quando a URL expirar.
 
 ### Gerenciar categorias

@@ -4,6 +4,7 @@ import { CreateProductImageService } from '@modules/products/contexts/createImag
 import { DeleteProductImageService } from '@modules/products/contexts/deleteImage/delete.service';
 import { DeleteProductService } from '@modules/products/contexts/delete/delete.service';
 import { DeleteProductVariantService } from '@modules/products/contexts/deleteVariant/delete.service';
+import { OrderProductImagesService } from '@modules/products/contexts/orderImages/order.service';
 
 const image = {
     id: 'image-1',
@@ -22,6 +23,96 @@ function makeDb() {
 }
 
 describe('Product image services', () => {
+    it('orders product-level images in a transaction', async () => {
+        const { db, tx } = makeDb();
+        const productRepository = {
+            findById: vi.fn().mockResolvedValue({
+                id: 'product-1',
+                variants: [{ id: 'variant-1' }],
+            }),
+        };
+        const imageRepository = {
+            findAllByProductId: vi.fn().mockResolvedValue([
+                { ...image, id: 'image-1', variantId: null },
+                { ...image, id: 'image-2', variantId: null },
+                { ...image, id: 'variant-image', variantId: 'variant-1' },
+            ]),
+            updatePositions: vi.fn().mockResolvedValue([
+                { ...image, id: 'image-2', variantId: null, position: 0 },
+                { ...image, id: 'image-1', variantId: null, position: 1 },
+            ]),
+        };
+        const service = new OrderProductImagesService(
+            db as never,
+            productRepository as never,
+            imageRepository as never,
+        );
+
+        await service.execute('product-1', {
+            images: [
+                { id: 'image-2', position: 0 },
+                { id: 'image-1', position: 1 },
+            ],
+        });
+
+        expect(db.transaction).toHaveBeenCalledTimes(1);
+        expect(imageRepository.updatePositions).toHaveBeenCalledWith([
+            { id: 'image-2', position: 0 },
+            { id: 'image-1', position: 1 },
+        ], tx);
+    });
+
+    it('orders only images belonging to the selected variant', async () => {
+        const { db, tx } = makeDb();
+        const productRepository = {
+            findById: vi.fn().mockResolvedValue({ id: 'product-1', variants: [{ id: 'variant-1' }] }),
+        };
+        const imageRepository = {
+            findAllByProductId: vi.fn().mockResolvedValue([
+                { ...image, id: 'variant-image', variantId: 'variant-1' },
+            ]),
+            updatePositions: vi.fn().mockResolvedValue([]),
+        };
+        const service = new OrderProductImagesService(
+            db as never,
+            productRepository as never,
+            imageRepository as never,
+        );
+
+        await service.execute('product-1', {
+            variantId: 'variant-1',
+            images: [{ id: 'variant-image', position: 3 }],
+        });
+
+        expect(imageRepository.updatePositions).toHaveBeenCalledWith(
+            [{ id: 'variant-image', position: 3 }],
+            tx,
+        );
+    });
+
+    it('rejects an image outside the requested scope before opening a transaction', async () => {
+        const { db } = makeDb();
+        const productRepository = {
+            findById: vi.fn().mockResolvedValue({ id: 'product-1', variants: [{ id: 'variant-1' }] }),
+        };
+        const imageRepository = {
+            findAllByProductId: vi.fn().mockResolvedValue([
+                { ...image, id: 'variant-image', variantId: 'variant-1' },
+            ]),
+            updatePositions: vi.fn(),
+        };
+        const service = new OrderProductImagesService(
+            db as never,
+            productRepository as never,
+            imageRepository as never,
+        );
+
+        await expect(service.execute('product-1', {
+            images: [{ id: 'variant-image', position: 0 }],
+        })).rejects.toBeInstanceOf(NotFoundException);
+        expect(db.transaction).not.toHaveBeenCalled();
+    });
+
     it('saves an image associated with a valid product variant in a transaction', async () => {
         const { db, tx } = makeDb();
         const imageRepository = {
