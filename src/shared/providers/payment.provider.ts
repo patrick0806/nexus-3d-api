@@ -75,50 +75,13 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
   ) { }
 
   async createPayment(input: CreatePaymentInput): Promise<CreatePaymentOutput> {
-    const paymentMethodId =
-      input.payment.paymentMethodId ??
-      (input.payment.method === 'PIX' ? 'pix' : 'bolbradesco');
-    const document = input.payment.payerDocument.replace(/\D/g, '');
-    const payload = {
-      transaction_amount: Number(input.amount),
-      description: `Pedido ${input.orderId}`,
-      external_reference: input.orderId,
-      payment_method_id: paymentMethodId,
-      installments: input.payment.installments,
-      ...(input.payment.issuerId !== undefined
-        ? { issuer_id: input.payment.issuerId }
-        : {}),
-      ...(input.payment.token ? { token: input.payment.token } : {}),
-      payer: {
-        email: input.payment.payerEmail,
-        identification: {
-          type: document.length > 11 ? 'CNPJ' : 'CPF',
-          number: document,
-        },
-        ...(input.payerAddress
-          ? {
-            address: {
-              zip_code: input.payerAddress.zipCode.replace(/\D/g, ''),
-              street_name: input.payerAddress.street,
-              street_number: input.payerAddress.number,
-              neighborhood: input.payerAddress.neighborhood,
-              city: input.payerAddress.city,
-              federal_unit: input.payerAddress.state,
-            },
-          }
-          : {}),
-      },
-    };
-
-    let response;
+    const payload = this.buildPaymentPayload(input);
+    let response: Awaited<ReturnType<typeof this.http.post<MercadoPagoPaymentResponse>>>;
     try {
-      response = await this.http.post<MercadoPagoPaymentResponse>(
-        '/v1/payments',
-        {
-          json: payload,
-          headers: { 'X-Idempotency-Key': input.idempotencyKey },
-        },
-      );
+      response = await this.http.post<MercadoPagoPaymentResponse>('/v1/payments', {
+        json: payload,
+        headers: { 'X-Idempotency-Key': input.idempotencyKey },
+      });
     } catch (error) {
       this.logger.error({
         category: 'payment.mercadopago.request.failed',
@@ -130,34 +93,12 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
       throw new BadGatewayException('Mercado Pago is unavailable');
     }
 
-    const body = response.data;
-    if (!response.ok || !body.id) {
-      this.logger.error({
-        category: 'payment.mercadopago.request.rejected',
-        message: 'Mercado Pago rejected the payment request',
-        orderId: input.orderId,
-        status: response.status,
-        providerError: summarizeMercadoPagoError(body),
-      });
-      throw new BadGatewayException(
-        'Mercado Pago rejected the payment request',
-      );
-    }
-
-    const transactionData = body.point_of_interaction?.transaction_data;
-    return {
-      providerPaymentId: String(body.id),
-      status: mapMercadoPagoStatus(body.status),
-      action: transactionData && {
-        qrCode: transactionData.qr_code,
-        qrCodeBase64: transactionData.qr_code_base64,
-        ticketUrl: transactionData.ticket_url,
-      },
-    };
+    const body = this.requireSuccessfulPayment(response, input.orderId);
+    return this.toPaymentOutput(body);
   }
 
   async findPayment(paymentId: string): Promise<MercadoPagoPaymentResponse> {
-    let response;
+    let response: Awaited<ReturnType<typeof this.http.get<MercadoPagoPaymentResponse>>>;
     try {
       response = await this.http.get<MercadoPagoPaymentResponse>(
         '/v1/payments/:paymentId',
@@ -181,6 +122,63 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
       );
     }
     return response.data;
+  }
+
+  private buildPaymentPayload(input: CreatePaymentInput) {
+    const paymentMethodId = input.payment.paymentMethodId ??
+      (input.payment.method === 'PIX' ? 'pix' : 'bolbradesco');
+    const document = input.payment.payerDocument.replace(/\D/g, '');
+    return {
+      transaction_amount: Number(input.amount),
+      description: `Pedido ${input.orderId}`,
+      external_reference: input.orderId,
+      payment_method_id: paymentMethodId,
+      installments: input.payment.installments,
+      ...(input.payment.issuerId !== undefined ? { issuer_id: input.payment.issuerId } : {}),
+      ...(input.payment.token ? { token: input.payment.token } : {}),
+      payer: {
+        email: input.payment.payerEmail,
+        identification: { type: document.length > 11 ? 'CNPJ' : 'CPF', number: document },
+        ...(input.payerAddress ? { address: {
+          zip_code: input.payerAddress.zipCode.replace(/\D/g, ''),
+          street_name: input.payerAddress.street,
+          street_number: input.payerAddress.number,
+          neighborhood: input.payerAddress.neighborhood,
+          city: input.payerAddress.city,
+          federal_unit: input.payerAddress.state,
+        } } : {}),
+      },
+    };
+  }
+
+  private requireSuccessfulPayment(
+    response: { ok: boolean; status: number; data: MercadoPagoPaymentResponse },
+    orderId: string,
+  ): MercadoPagoPaymentResponse & { id: number } {
+    if (!response.ok || !response.data.id) {
+      this.logger.error({
+        category: 'payment.mercadopago.request.rejected',
+        message: 'Mercado Pago rejected the payment request',
+        orderId,
+        status: response.status,
+        providerError: summarizeMercadoPagoError(response.data),
+      });
+      throw new BadGatewayException('Mercado Pago rejected the payment request');
+    }
+    return response.data as MercadoPagoPaymentResponse & { id: number };
+  }
+
+  private toPaymentOutput(body: MercadoPagoPaymentResponse & { id: number }): CreatePaymentOutput {
+    const transactionData = body.point_of_interaction?.transaction_data;
+    return {
+      providerPaymentId: String(body.id),
+      status: mapMercadoPagoStatus(body.status),
+      action: transactionData && {
+        qrCode: transactionData.qr_code,
+        qrCodeBase64: transactionData.qr_code_base64,
+        ticketUrl: transactionData.ticket_url,
+      },
+    };
   }
 }
 

@@ -98,23 +98,11 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
     const redirectUri = this.required('MELHOR_ENVIO_REDIRECT_URI');
     const state = crypto.randomUUID();
     this.pendingStates.set(state, Date.now() + 10 * 60_000);
-    const url = new URL('/oauth/authorize', this.baseUrl());
-    url.searchParams.set('client_id', clientId);
-    url.searchParams.set('redirect_uri', redirectUri);
-    url.searchParams.set('response_type', 'code');
-    url.searchParams.set('state', state);
-    url.searchParams.set('scope', 'shipping-calculate cart-write orders-read');
-    return url.toString();
+    return this.buildAuthorizationUrl(clientId, redirectUri, state);
   }
 
   async authorize(code: string, state?: string): Promise<void> {
-    if (state) {
-      const expiresAt = this.pendingStates.get(state);
-      this.pendingStates.delete(state);
-      if (!expiresAt || expiresAt < Date.now()) {
-        throw new BadGatewayException('Invalid Melhor Envio OAuth state');
-      }
-    }
+    if (state) this.validateAuthorizationState(state);
     await this.exchangeAuthorizationCode(code);
     this.logger.log('Melhor Envio OAuth authorization succeeded');
   }
@@ -141,14 +129,7 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
       message: 'Melhor Envio shipping quote succeeded',
       services: response.data.length,
     });
-    return response.data.map((quote) => ({
-      method: quote.name ?? String(quote.id ?? 'UNKNOWN'),
-      amount: String(quote.custom_price ?? quote.price ?? '0'),
-      estimatedDays: quote.custom_delivery_time ?? quote.delivery_time ?? 0,
-      destinationZipCode: address.zipCode.replace(/\D/g, ''),
-      providerServiceId: Number(quote.service ?? quote.id),
-      packages: quote.packages,
-    }));
+    return this.mapQuotes(response.data, address.zipCode);
   }
 
   async createCart(input: CreateMelhorEnvioCartInput) {
@@ -202,11 +183,7 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
   }
 
   sender() {
-    const value = (key: keyof EnviromentVariables) => {
-      const result = this.config.get(key, { infer: true });
-      if (!result) throw new BadGatewayException(`${key} is not configured`);
-      return result;
-    };
+    const value = (key: keyof EnviromentVariables) => this.configValue(key);
     const senderDocument = String(value('MELHOR_ENVIO_SENDER_DOCUMENT')).replace(/\D/g, '');
     if (senderDocument.length !== 11 && senderDocument.length !== 14) {
       throw new BadGatewayException(
@@ -237,6 +214,41 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
       json: payload,
       headers: { Authorization: `Bearer ${token}` },
     });
+  }
+
+  private buildAuthorizationUrl(clientId: string, redirectUri: string, state: string): string {
+    const url = new URL('/oauth/authorize', this.baseUrl());
+    url.searchParams.set('client_id', clientId);
+    url.searchParams.set('redirect_uri', redirectUri);
+    url.searchParams.set('response_type', 'code');
+    url.searchParams.set('state', state);
+    url.searchParams.set('scope', 'shipping-calculate cart-write orders-read');
+    return url.toString();
+  }
+
+  private validateAuthorizationState(state: string): void {
+    const expiresAt = this.pendingStates.get(state);
+    this.pendingStates.delete(state);
+    if (!expiresAt || expiresAt < Date.now()) {
+      throw new BadGatewayException('Invalid Melhor Envio OAuth state');
+    }
+  }
+
+  private mapQuotes(quotes: MelhorEnvioQuote[], zipCode: string): ShippingQuote[] {
+    return quotes.map((quote) => ({
+      method: quote.name ?? String(quote.id ?? 'UNKNOWN'),
+      amount: String(quote.custom_price ?? quote.price ?? '0'),
+      estimatedDays: quote.custom_delivery_time ?? quote.delivery_time ?? 0,
+      destinationZipCode: zipCode.replace(/\D/g, ''),
+      providerServiceId: Number(quote.service ?? quote.id),
+      packages: quote.packages,
+    }));
+  }
+
+  private configValue(key: keyof EnviromentVariables) {
+    const result = this.config.get(key, { infer: true });
+    if (!result) throw new BadGatewayException(`${key} is not configured`);
+    return result;
   }
 
   private async requestWithToken<T>(

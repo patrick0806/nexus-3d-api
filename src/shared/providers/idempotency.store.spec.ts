@@ -120,4 +120,31 @@ describe('DrizzleIdempotencyStore', () => {
     await expect(mocks.store.extend('checkout-key', 'wrong-owner', 30_000)).resolves.toBe(false);
     await expect(mocks.store.release('checkout-key', 'wrong-owner')).resolves.toBe(false);
   });
+
+  it('returns the completed response on a repeated request after completion', async () => {
+    const mocks = makeStore();
+    mocks.db.insert
+      .mockReturnValueOnce(mutationChain([{ keyHash: 'hash' }]))
+      .mockReturnValueOnce(mutationChain([]));
+    mocks.db.select.mockReturnValue(selectChain([{
+      expiresAt: Date.now() + 60_000,
+      fingerprint: 'same-request',
+      response: { statusCode: 201, body: { id: 'order-1' } },
+    }]));
+    mocks.db.update.mockReturnValue(mutationChain([{ keyHash: 'hash' }]));
+
+    await expect(mocks.store.acquire('checkout-key', 'owner-1', 'same-request', 30_000))
+      .resolves.toEqual({ state: 'acquired' });
+    await expect(mocks.store.complete('checkout-key', 'owner-1', {
+      statusCode: 201,
+      body: { id: 'order-1' },
+    }, 60_000)).resolves.toBe(true);
+    await expect(mocks.store.acquire('checkout-key', 'owner-2', 'same-request', 30_000))
+      .resolves.toEqual({
+        state: 'completed',
+        fingerprint: 'same-request',
+        response: { statusCode: 201, body: { id: 'order-1' } },
+      });
+    expect(mocks.db.insert).toHaveBeenCalledTimes(2);
+  });
 });

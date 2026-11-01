@@ -30,66 +30,76 @@ export class CreateProductService {
   ) {}
 
   async execute(data: CreateProductDTO): Promise<ProductDTO> {
-    let createdId: string;
     const attributes = data.attributes ?? {};
     const slug = slugfy(data.name);
-    const alreadyExist = await this.productRepository.findBySlug(slug);
-    if (alreadyExist) {
-      throw new ConflictException(`Product with this ${slug} already exists`);
-    }
-
-    const category = await this.categoryRepository.findById(data.categoryId);
-    if (!category) {
-      throw new BadRequestException(`Invalid category id`);
-    }
-
+    await this.ensureProductCanBeCreated(slug, data.categoryId);
     const { productSku, variantSku } = await this.generateUniqueSkus(
       data.name,
       attributes,
       1,
     );
-
-    await this.db.transaction(async (tx) => {
-      const product = await this.productRepository.create(
-        {
-          name: data.name,
-          slug,
-          status: data.status || ProductStatus.ARCHIVED,
-          width: (data.width ?? 10).toFixed(2),
-          height: (data.height ?? 10).toFixed(2),
-          length: (data.length ?? 10).toFixed(2),
-          weight: (data.weight ?? 1).toFixed(3),
-          description: data.description,
-          sku: productSku,
-        },
-        tx,
-      );
-      createdId = product.id;
-
-      await this.pcRepository.create(
-        { productId: product.id, categoryId: category.id },
-        tx,
-      );
-      await this.variantRepository.create(
-        {
-          name: data.name,
-          status: data.status || ProductStatus.ARCHIVED,
-          description: data.description,
-          sku: variantSku,
-          productId: product.id,
-          price: data.price.toFixed(2),
-          stock: data.stock,
-          discount: data.discount as unknown as string,
-          ...(data.discountType !== undefined
-            ? { discountType: data.discountType }
-            : {}),
-          attributes,
-        },
-        tx,
-      );
-    });
-
+    const createdId = await this.createProductAggregate(data, slug, attributes, productSku, variantSku);
     return this.productRepository.findById(createdId);
+  }
+
+  private async ensureProductCanBeCreated(slug: string, categoryId: string): Promise<void> {
+    if (await this.productRepository.findBySlug(slug)) {
+      throw new ConflictException(`Product with this ${slug} already exists`);
+    }
+    if (!(await this.categoryRepository.findById(categoryId))) {
+      throw new BadRequestException('Invalid category id');
+    }
+  }
+
+  private async createProductAggregate(
+    data: CreateProductDTO,
+    slug: string,
+    attributes: Record<string, string>,
+    productSku: string,
+    variantSku: string,
+  ): Promise<string> {
+    let createdId = '';
+    await this.db.transaction(async (tx) => {
+      const product = await this.productRepository.create(this.productData(data, slug, productSku), tx);
+      createdId = product.id;
+      await this.pcRepository.create({ productId: product.id, categoryId: data.categoryId }, tx);
+      await this.variantRepository.create(this.variantData(data, attributes, product.id, variantSku), tx);
+    });
+    return createdId;
+  }
+
+  private productData(data: CreateProductDTO, slug: string, sku: string) {
+    return {
+      name: data.name,
+      slug,
+      status: data.status || ProductStatus.ARCHIVED,
+      width: (data.width ?? 10).toFixed(2),
+      height: (data.height ?? 10).toFixed(2),
+      length: (data.length ?? 10).toFixed(2),
+      weight: (data.weight ?? 1).toFixed(3),
+      description: data.description,
+      sku,
+    };
+  }
+
+  private variantData(
+    data: CreateProductDTO,
+    attributes: Record<string, string>,
+    productId: string,
+    sku: string,
+  ) {
+    return {
+      name: data.name,
+      status: data.status || ProductStatus.ARCHIVED,
+      description: data.description,
+      sku,
+      productId,
+      price: data.price.toFixed(2),
+      stock: data.stock,
+      discount: data.discount as unknown as string,
+      ...(data.discountType !== undefined ? { discountType: data.discountType } : {}),
+      attributes,
+    };
   }
 
   private async generateUniqueSkus(

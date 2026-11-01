@@ -30,35 +30,10 @@ export class DrizzleIdempotencyStore implements IdempotencyStore {
     const hash = hashOf(key);
     for (let attempt = 0; attempt < 5; attempt++) {
       const now = Date.now();
-      const lock = {
-        fingerprint,
-        owner,
-        response: null,
-        expiresAt: now + lockTtl,
-      };
-      const taken = await this.db
-        .insert(idempotencyKeys)
-        .values({ keyHash: hash, key, ...lock })
-        .onConflictDoUpdate({
-          target: idempotencyKeys.keyHash,
-          set: lock,
-          setWhere: lte(idempotencyKeys.expiresAt, now),
-        })
-        .returning({ keyHash: idempotencyKeys.keyHash });
+      const taken = await this.tryAcquire(hash, key, owner, fingerprint, lockTtl, now);
       if (taken.length) return { state: 'acquired' };
-      const [row] = await this.db
-        .select()
-        .from(idempotencyKeys)
-        .where(eq(idempotencyKeys.keyHash, hash));
-      if (row && row.expiresAt > now) {
-        return row.response === null
-          ? { state: 'in-flight', fingerprint: row.fingerprint }
-          : {
-              state: 'completed',
-              fingerprint: row.fingerprint,
-              response: row.response,
-            };
-      }
+      const state = await this.readState(hash, now);
+      if (state) return state;
     }
     throw new Error(
       `The idempotency record for "${key}" kept changing; try again`,
@@ -123,6 +98,34 @@ export class DrizzleIdempotencyStore implements IdempotencyStore {
       eq(idempotencyKeys.owner, owner),
       gt(idempotencyKeys.expiresAt, now),
     );
+  }
+
+  private tryAcquire(
+    hash: string,
+    key: string,
+    owner: string,
+    fingerprint: string,
+    lockTtl: number,
+    now: number,
+  ) {
+    const lock = { fingerprint, owner, response: null, expiresAt: now + lockTtl };
+    return this.db
+      .insert(idempotencyKeys)
+      .values({ keyHash: hash, key, ...lock })
+      .onConflictDoUpdate({
+        target: idempotencyKeys.keyHash,
+        set: lock,
+        setWhere: lte(idempotencyKeys.expiresAt, now),
+      })
+      .returning({ keyHash: idempotencyKeys.keyHash });
+  }
+
+  private async readState(hash: string, now: number): Promise<IdempotencyAcquireResult | undefined> {
+    const [row] = await this.db.select().from(idempotencyKeys).where(eq(idempotencyKeys.keyHash, hash));
+    if (!row || row.expiresAt <= now) return undefined;
+    return row.response === null
+      ? { state: 'in-flight', fingerprint: row.fingerprint }
+      : { state: 'completed', fingerprint: row.fingerprint, response: row.response };
   }
 }
 

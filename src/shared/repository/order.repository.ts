@@ -52,11 +52,7 @@ export class OrderRepository {
       .innerJoin(users, eq(orders.userId, users.id))
       .where(eq(orders.id, id));
     if (!row) return undefined;
-    const [items, payment] = await Promise.all([
-      this.db.select().from(orderItems).where(eq(orderItems.orderId, id)),
-      this.db.select().from(payments).where(eq(payments.orderId, id)),
-    ]);
-    return { ...row.order, user: row.user, items, payment: payment[0] };
+    return this.withOrderRelations(row.order, row.user);
   }
 
   async findByOrderNumber(orderNumber: string) {
@@ -74,14 +70,7 @@ export class OrderRepository {
       .innerJoin(users, eq(orders.userId, users.id))
       .where(eq(orders.orderNumber, orderNumber));
     if (!row) return undefined;
-    const [items, payment] = await Promise.all([
-      this.db
-        .select()
-        .from(orderItems)
-        .where(eq(orderItems.orderId, row.order.id)),
-      this.db.select().from(payments).where(eq(payments.orderId, row.order.id)),
-    ]);
-    return { ...row.order, user: row.user, items, payment: payment[0] };
+    return this.withOrderRelations(row.order, row.user);
   }
 
   async list(
@@ -94,15 +83,7 @@ export class OrderRepository {
       email?: string;
     },
   ): Promise<PaginatedResponse<Order & { user: { name: string; email: string } }>> {
-    const conditions: SQL[] = [];
-    if (filters.userId) conditions.push(eq(orders.userId, filters.userId));
-    if (filters.status) conditions.push(eq(orders.status, filters.status));
-    if (filters.orderNumber) {
-      conditions.push(like(orders.orderNumber, `%${filters.orderNumber}%`));
-    }
-    if (filters.name) conditions.push(ilike(users.name, `%${filters.name}%`));
-    if (filters.email) conditions.push(like(users.email, `%${filters.email}%`));
-    const where = conditions.length ? and(...conditions) : undefined;
+    const where = this.buildListFilter(filters);
     const skip = (pagination.page - 1) * pagination.pageSize;
     const [rows, totalRows] = await Promise.all([
       this.db
@@ -235,5 +216,32 @@ export class OrderRepository {
       .update(orders)
       .set({ melhorEnvioStatus: 'ERROR', updatedAt: new Date() })
       .where(eq(orders.id, id));
+  }
+
+  private async withOrderRelations(
+    order: Order,
+    user: { name: string; email: string; cpf?: string | null; phoneNumber?: string | null },
+  ) {
+    const [items, payment] = await Promise.all([
+      this.db.select().from(orderItems).where(eq(orderItems.orderId, order.id)),
+      this.db.select().from(payments).where(eq(payments.orderId, order.id)),
+    ]);
+    return { ...order, user, items, payment: payment[0] };
+  }
+
+  private buildListFilter(filters: {
+    userId?: string;
+    status?: Order['status'];
+    orderNumber?: string;
+    name?: string;
+    email?: string;
+  }): SQL | undefined {
+    const conditions: SQL[] = [];
+    if (filters.userId) conditions.push(eq(orders.userId, filters.userId));
+    if (filters.status) conditions.push(eq(orders.status, filters.status));
+    if (filters.orderNumber) conditions.push(like(orders.orderNumber, `%${filters.orderNumber}%`));
+    if (filters.name) conditions.push(ilike(users.name, `%${filters.name}%`));
+    if (filters.email) conditions.push(like(users.email, `%${filters.email}%`));
+    return conditions.length ? and(...conditions) : undefined;
   }
 }

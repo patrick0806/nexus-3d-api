@@ -14,13 +14,15 @@ export class ListProductService {
     ) { }
 
     async execute({ page, pageSize, name, status, categoryId }: ListProductRequestDTO): Promise<PaginatedResponse<ProductDTO>> {
-        if (this.authContext?.user?.role !== UserRole.ADMIN) {
+        const isAdmin = this.authContext?.user?.role === UserRole.ADMIN;
+        if (!isAdmin) {
             status = 'ACTIVE';
         }
 
         return this.repository.list(
             { page, pageSize },
             { name, status, categoryId },
+            isAdmin ? undefined : 'ACTIVE',
         );
     }
 }

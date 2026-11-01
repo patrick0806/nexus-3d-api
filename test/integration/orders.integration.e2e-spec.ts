@@ -108,6 +108,7 @@ describe('Orders HTTP integration', () => {
     expect(replay.status).toBe(201);
     expect(replay.headers['idempotent-replayed']).toBe('true');
     expect(replay.body.id).toBe(first.body.id);
+    expect(context.paymentCalls).toHaveLength(1);
 
     const count = await context.pool.query(
       'SELECT count(*)::int AS count FROM orders WHERE id = $1',

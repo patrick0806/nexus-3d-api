@@ -52,6 +52,7 @@ export class ProductRepository {
     async list(
         pagination: PaginationDTO,
         filters: { name?: string; status?: ProductStatusDTO, categoryId?: string } = {},
+        variantStatus?: ProductStatusDTO,
     ): Promise<PaginatedResponse<ProductDTO>> {
         const conditions: SQL[] = [];
         if (filters.name) conditions.push(ilike(products.name, `%${filters.name}%`));
@@ -89,12 +90,18 @@ export class ProductRepository {
         ]);
 
         const totalElements = Number(totalRows[0]?.value ?? 0);
+        const content = variantStatus
+            ? (rows as unknown as ProductDTO[]).map((product) => ({
+                ...product,
+                variants: product.variants.filter((variant) => variant.status === variantStatus),
+            }))
+            : rows as unknown as ProductDTO[];
         return {
             page,
             pageSize,
             totalElements,
             totalPages: Math.max(0, Math.ceil(totalElements / pageSize)),
-            content: rows as unknown as ProductDTO[],
+            content,
         };
     }
 

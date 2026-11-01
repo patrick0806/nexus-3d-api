@@ -11,7 +11,6 @@ import { OrderCreatedNotificationService } from '../../../src/modules/notificati
 import { HttpExceptionFilter, ValidationExceptionFilter } from '@shared/filters';
 import { ValidationException } from '@shared/exceptions';
 import {
-    FakePaymentProvider,
     FakeShippingProvider,
     ImageProviderService,
     MercadoPagoPaymentProvider,
@@ -57,6 +56,7 @@ export type IntegrationContext = {
     email: string;
     sessionCookie: string;
     deletedImageKeys: string[];
+    paymentCalls: string[];
 };
 
 export async function createIntegrationContext(): Promise<IntegrationContext> {
@@ -67,6 +67,13 @@ export async function createIntegrationContext(): Promise<IntegrationContext> {
     delete process.env.SLACK_ORDERS_WEBHOOK_URL;
 
     const deletedImageKeys: string[] = [];
+    const paymentCalls: string[] = [];
+    const paymentProvider = {
+        createPayment: async ({ orderId }: { orderId: string }) => {
+            paymentCalls.push(orderId);
+            return { providerPaymentId: `fake_${orderId}`, status: 'PENDING' as const };
+        },
+    };
     const imageProvider = {
         deleteObject: async (key: string) => {
             deletedImageKeys.push(key);
@@ -80,7 +87,7 @@ export async function createIntegrationContext(): Promise<IntegrationContext> {
         .overrideProvider(SHIPPING_PROVIDER)
         .useClass(FakeShippingProvider)
         .overrideProvider(MercadoPagoPaymentProvider)
-        .useClass(FakePaymentProvider)
+        .useValue(paymentProvider)
         .overrideProvider(OrderCreatedNotificationService)
         .useValue({ handle: async () => undefined })
         .compile();
@@ -120,6 +127,7 @@ export async function createIntegrationContext(): Promise<IntegrationContext> {
         server,
         email,
         deletedImageKeys,
+        paymentCalls,
         sessionCookie: Array.isArray(signIn.headers['set-cookie'])
             ? signIn.headers['set-cookie'].join('; ')
             : signIn.headers['set-cookie'] ?? '',

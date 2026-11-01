@@ -60,7 +60,7 @@ export class DrizzleAuthenticationStore
 
     async createSession(record: SessionRecord): Promise<void> {
         await this.db.insert(sessions).values(record);
-        await this.db.delete(sessions).where(lte(sessions.expiresAt, record.createdAt));
+        await this.deleteExpired(sessions, record.createdAt, sessions.expiresAt);
     }
 
     async touchSession(id: string, lastActiveAt: Date): Promise<void> {
@@ -99,7 +99,7 @@ export class DrizzleAuthenticationStore
 
     async saveRefreshToken(record: RefreshTokenRecord): Promise<void> {
         await this.db.insert(refreshTokens).values(record);
-        await this.db.delete(refreshTokens).where(lte(refreshTokens.familyExpiresAt, record.createdAt));
+        await this.deleteExpired(refreshTokens, record.createdAt, refreshTokens.familyExpiresAt);
     }
 
     async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {
@@ -263,7 +263,7 @@ export class DrizzleAuthenticationStore
 
     /** Deletes what expired, and past `maxPending`, what expires first. */
     private async trim(table: typeof magicLinks | typeof oidcLogins | typeof emailTokens, now: Date) {
-        await this.db.delete(table).where(lte(table.expiresAt, now));
+        await this.deleteExpired(table, now, table.expiresAt);
         const [cutoff] = await this.db
             .select({ expiresAt: table.expiresAt })
             .from(table)
@@ -273,6 +273,14 @@ export class DrizzleAuthenticationStore
         if (cutoff) {
             await this.db.delete(table).where(lte(table.expiresAt, cutoff.expiresAt));
         }
+    }
+
+    private deleteExpired(
+        table: typeof sessions | typeof refreshTokens | typeof magicLinks | typeof oidcLogins | typeof emailTokens,
+        now: Date,
+        expirationColumn: typeof sessions.expiresAt | typeof refreshTokens.familyExpiresAt | typeof magicLinks.expiresAt | typeof oidcLogins.expiresAt | typeof emailTokens.expiresAt,
+    ) {
+        return this.db.delete(table).where(lte(expirationColumn, now));
     }
 }
 
