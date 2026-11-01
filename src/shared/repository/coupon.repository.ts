@@ -1,9 +1,11 @@
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, or, isNull, gte, lte, sql } from 'drizzle-orm';
+import { and, count, eq, or, isNull, gte, lte, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { coupons, type NewCoupon } from '@config/database/schema';
 import type { dbRelations } from '@config/database/schema/relations';
 import type { DatabaseExecutor } from './database-executor';
+import type { PaginatedResponse, PaginationDTO } from '@shared/dtos/pagination.dto';
+import type { Coupon } from '@config/database/schema/order';
 
 export class CouponRepository {
   constructor(
@@ -15,8 +17,22 @@ export class CouponRepository {
     return coupon;
   }
 
-  async list() {
-    return this.db.select().from(coupons);
+  async list(pagination: PaginationDTO): Promise<PaginatedResponse<Coupon>> {
+    const { page, pageSize } = pagination;
+    const skip = (page - 1) * pageSize;
+    const [rows, totalRows] = await Promise.all([
+      this.db.select().from(coupons).limit(pageSize).offset(skip),
+      this.db.select({ value: count() }).from(coupons),
+    ]);
+
+    const totalElements = Number(totalRows[0]?.value ?? 0);
+    return {
+      page,
+      pageSize,
+      totalElements,
+      totalPages: Math.max(0, Math.ceil(totalElements / pageSize)),
+      content: rows,
+    };
   }
 
   async update(id: string, data: Partial<NewCoupon>) {
