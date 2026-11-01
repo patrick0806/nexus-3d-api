@@ -1,5 +1,5 @@
 import { UserRole } from "@config/database/schema";
-import { Body, Controller, Logger, Param, Post } from "@nestjs/common";
+import { Body, Controller, Logger, Param, Patch } from "@nestjs/common";
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { API_TAGS } from "@shared/constants";
 import { Roles } from "@shared/decorators/roles.decorator";
@@ -21,7 +21,7 @@ export class UpdateCategoryController {
     @ApiOperation({ summary: 'Update category', description: 'Route to admin update a category' })
     @ApiResponse({ status: 201, standardSchema: categorySchema })
     @Can(AdminPolicy, 'manage')
-    @Post(':id')
+    @Patch(':id')
     async handle(
         @Param('id') id: string,
         @Body({ schema: updateCategorySchema }) data: UpdateCategoryDTO,
