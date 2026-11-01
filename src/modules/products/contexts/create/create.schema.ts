@@ -20,6 +20,7 @@ export const createProductSchema = z.object({
     .describe('Variant attributes.')
     .optional(),
   categoryId: z.uuid().describe('category id'),
+  themeId: z.uuid().nullable().optional().describe('optional theme id'),
 });
 
 export type CreateProductDTO = z.infer<typeof createProductSchema>;

@@ -12,13 +12,13 @@ import { listProductSchema, type ListProductRequestDTO } from './list.schema';
 @ApiTags(API_TAGS.PRODUCTS)
 @Controller()
 export class ListProductController {
-    constructor(private service: ListProductService) { }
+  constructor(private service: ListProductService) {}
 
-    @ApiOperation({ summary: 'List products' })
-    @ApiOkResponse({ standardSchema: PaginatedResponseSchema(productSchema) })
-    @Can.Anyone()
-    @Get()
-    handle(@Query({ schema: listProductSchema }) filters: ListProductRequestDTO) {
-        return this.service.execute(filters);
-    }
+  @ApiOperation({ summary: 'List products' })
+  @ApiOkResponse({ standardSchema: PaginatedResponseSchema(productSchema) })
+  @Can.Anyone()
+  @Get()
+  handle(@Query({ schema: listProductSchema }) filters: ListProductRequestDTO) {
+    return this.service.execute(filters);
+  }
 }

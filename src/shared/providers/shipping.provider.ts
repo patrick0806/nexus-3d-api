@@ -134,10 +134,10 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
 
   async createCart(input: CreateMelhorEnvioCartInput) {
     const response = await this.requestWithToken((token) =>
-      this.http.post<MelhorEnvioCartResponse>(
-        '/api/v2/me/cart',
-        { json: input, headers: { Authorization: `Bearer ${token}` } },
-      ),
+      this.http.post<MelhorEnvioCartResponse>('/api/v2/me/cart', {
+        json: input,
+        headers: { Authorization: `Bearer ${token}` },
+      }),
     );
     if (!response.ok || !response.data.id) {
       this.logger.error({
@@ -177,14 +177,18 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
         orderId,
         status: response.status,
       });
-      throw new BadGatewayException('Could not synchronize Melhor Envio shipment');
+      throw new BadGatewayException(
+        'Could not synchronize Melhor Envio shipment',
+      );
     }
     return response.data;
   }
 
   sender() {
     const value = (key: keyof EnviromentVariables) => this.configValue(key);
-    const senderDocument = String(value('MELHOR_ENVIO_SENDER_DOCUMENT')).replace(/\D/g, '');
+    const senderDocument = String(
+      value('MELHOR_ENVIO_SENDER_DOCUMENT'),
+    ).replace(/\D/g, '');
     if (senderDocument.length !== 11 && senderDocument.length !== 14) {
       throw new BadGatewayException(
         'MELHOR_ENVIO_SENDER_DOCUMENT must contain 11 digits (CPF) or 14 digits (CNPJ)',
@@ -204,7 +208,10 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
       ...(senderDocument.length === 11
         ? { document: senderDocument }
         : { company_document: senderDocument }),
-      state_register: this.config.get('MELHOR_ENVIO_SENDER_STATE_REGISTER', { infer: true }) ?? '',
+      state_register:
+        this.config.get('MELHOR_ENVIO_SENDER_STATE_REGISTER', {
+          infer: true,
+        }) ?? '',
     };
     return sender;
   }
@@ -216,7 +223,11 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
     });
   }
 
-  private buildAuthorizationUrl(clientId: string, redirectUri: string, state: string): string {
+  private buildAuthorizationUrl(
+    clientId: string,
+    redirectUri: string,
+    state: string,
+  ): string {
     const url = new URL('/oauth/authorize', this.baseUrl());
     url.searchParams.set('client_id', clientId);
     url.searchParams.set('redirect_uri', redirectUri);
@@ -234,7 +245,10 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
     }
   }
 
-  private mapQuotes(quotes: MelhorEnvioQuote[], zipCode: string): ShippingQuote[] {
+  private mapQuotes(
+    quotes: MelhorEnvioQuote[],
+    zipCode: string,
+  ): ShippingQuote[] {
     return quotes.map((quote) => ({
       method: quote.name ?? String(quote.id ?? 'UNKNOWN'),
       amount: String(quote.custom_price ?? quote.price ?? '0'),
@@ -252,7 +266,9 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
   }
 
   private async requestWithToken<T>(
-    request: (token: string) => Promise<{ ok: boolean; status: number; data: T }>,
+    request: (
+      token: string,
+    ) => Promise<{ ok: boolean; status: number; data: T }>,
   ) {
     let token = await this.accessToken();
     let response = await request(token);
@@ -279,7 +295,12 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
     const [stored] = await this.db
       .select()
       .from(melhorEnvioTokens)
-      .where(and(eq(melhorEnvioTokens.id, 1), gt(melhorEnvioTokens.expiresAt, new Date(Date.now() + 60_000))))
+      .where(
+        and(
+          eq(melhorEnvioTokens.id, 1),
+          gt(melhorEnvioTokens.expiresAt, new Date(Date.now() + 60_000)),
+        ),
+      )
       .limit(1);
     if (stored) return stored.accessToken;
     return this.refreshAccessToken();
@@ -294,22 +315,39 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
   }
 
   private async doRefresh(force: boolean): Promise<string> {
-    const [stored] = await this.db.select().from(melhorEnvioTokens).where(eq(melhorEnvioTokens.id, 1)).limit(1);
-    if (!force && stored && stored.expiresAt > new Date(Date.now() + 60_000)) return stored.accessToken;
+    const [stored] = await this.db
+      .select()
+      .from(melhorEnvioTokens)
+      .where(eq(melhorEnvioTokens.id, 1))
+      .limit(1);
+    if (!force && stored && stored.expiresAt > new Date(Date.now() + 60_000))
+      return stored.accessToken;
 
     if (stored && stored.refreshExpiresAt > new Date()) {
-      const response = await this.http.post<MelhorEnvioTokenResponse>('/oauth/token', {
-        body: new URLSearchParams({
-          grant_type: 'refresh_token',
-          client_id: this.required('MELHOR_ENVIO_CLIENT_ID'),
-          client_secret: this.required('MELHOR_ENVIO_CLIENT_SECRET'),
-          refresh_token: stored.refreshToken,
-        }),
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      });
-      if (!response.ok || !response.data.access_token || !response.data.refresh_token) {
-        this.logger.error('Melhor Envio token refresh failed', { status: response.status, body: response.data });
-        throw new BadGatewayException('Melhor Envio authorization expired; authorize again');
+      const response = await this.http.post<MelhorEnvioTokenResponse>(
+        '/oauth/token',
+        {
+          body: new URLSearchParams({
+            grant_type: 'refresh_token',
+            client_id: this.required('MELHOR_ENVIO_CLIENT_ID'),
+            client_secret: this.required('MELHOR_ENVIO_CLIENT_SECRET'),
+            refresh_token: stored.refreshToken,
+          }),
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        },
+      );
+      if (
+        !response.ok ||
+        !response.data.access_token ||
+        !response.data.refresh_token
+      ) {
+        this.logger.error('Melhor Envio token refresh failed', {
+          status: response.status,
+          body: response.data,
+        });
+        throw new BadGatewayException(
+          'Melhor Envio authorization expired; authorize again',
+        );
       }
       await this.saveTokens(response.data);
       this.logger.log('Melhor Envio access token refreshed successfully');
@@ -322,17 +360,24 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
   }
 
   private async exchangeAuthorizationCode(code: string): Promise<void> {
-    const response = await this.http.post<MelhorEnvioTokenResponse>('/oauth/token', {
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        client_id: this.required('MELHOR_ENVIO_CLIENT_ID'),
-        client_secret: this.required('MELHOR_ENVIO_CLIENT_SECRET'),
-        redirect_uri: this.required('MELHOR_ENVIO_REDIRECT_URI'),
-        code,
-      }),
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    });
-    if (!response.ok || !response.data.access_token || !response.data.refresh_token) {
+    const response = await this.http.post<MelhorEnvioTokenResponse>(
+      '/oauth/token',
+      {
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          client_id: this.required('MELHOR_ENVIO_CLIENT_ID'),
+          client_secret: this.required('MELHOR_ENVIO_CLIENT_SECRET'),
+          redirect_uri: this.required('MELHOR_ENVIO_REDIRECT_URI'),
+          code,
+        }),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      },
+    );
+    if (
+      !response.ok ||
+      !response.data.access_token ||
+      !response.data.refresh_token
+    ) {
       this.logger.error('Melhor Envio OAuth authorization failed', {
         status: response.status,
         body: response.data,
@@ -346,30 +391,52 @@ export class MelhorEnvioShippingProvider implements ShippingProvider {
     const now = Date.now();
     const expiresAt = new Date(now + (data.expires_in ?? 2_592_000) * 1000);
     const refreshExpiresAt = new Date(now + 45 * 24 * 60 * 60 * 1000);
-    await this.db.insert(melhorEnvioTokens).values({
-      id: 1,
-      accessToken: data.access_token!,
-      refreshToken: data.refresh_token!,
-      expiresAt,
-      refreshExpiresAt,
-      updatedAt: new Date(now),
-    }).onConflictDoUpdate({
-      target: melhorEnvioTokens.id,
-      set: { accessToken: data.access_token!, refreshToken: data.refresh_token!, expiresAt, refreshExpiresAt, updatedAt: new Date(now) },
-    });
+    await this.db
+      .insert(melhorEnvioTokens)
+      .values({
+        id: 1,
+        accessToken: data.access_token!,
+        refreshToken: data.refresh_token!,
+        expiresAt,
+        refreshExpiresAt,
+        updatedAt: new Date(now),
+      })
+      .onConflictDoUpdate({
+        target: melhorEnvioTokens.id,
+        set: {
+          accessToken: data.access_token!,
+          refreshToken: data.refresh_token!,
+          expiresAt,
+          refreshExpiresAt,
+          updatedAt: new Date(now),
+        },
+      });
   }
 
   private originPostalCode(address: ShippingAddressInput) {
-    const value = address.originPostalCode ?? this.config.get('MELHOR_ENVIO_ORIGIN_POSTAL_CODE', { infer: true });
-    if (!value) throw new BadGatewayException('MELHOR_ENVIO_ORIGIN_POSTAL_CODE is not configured');
+    const value =
+      address.originPostalCode ??
+      this.config.get('MELHOR_ENVIO_ORIGIN_POSTAL_CODE', { infer: true });
+    if (!value)
+      throw new BadGatewayException(
+        'MELHOR_ENVIO_ORIGIN_POSTAL_CODE is not configured',
+      );
     return value.replace(/\D/g, '');
   }
 
   private baseUrl() {
-    return this.config.get('MELHOR_ENVIO_BASE_URL', { infer: true }) ?? 'https://sandbox.melhorenvio.com.br';
+    return (
+      this.config.get('MELHOR_ENVIO_BASE_URL', { infer: true }) ??
+      'https://sandbox.melhorenvio.com.br'
+    );
   }
 
-  private required(key: 'MELHOR_ENVIO_CLIENT_ID' | 'MELHOR_ENVIO_CLIENT_SECRET' | 'MELHOR_ENVIO_REDIRECT_URI') {
+  private required(
+    key:
+      | 'MELHOR_ENVIO_CLIENT_ID'
+      | 'MELHOR_ENVIO_CLIENT_SECRET'
+      | 'MELHOR_ENVIO_REDIRECT_URI',
+  ) {
     const value = this.config.get(key, { infer: true });
     if (!value) throw new BadGatewayException(`${key} is not configured`);
     return value;
@@ -383,7 +450,8 @@ export class FakeShippingProvider implements ShippingProvider {
     return [
       {
         method: 'STANDARD',
-        amount: (address.state ?? '').toUpperCase() === 'SP' ? '15.00' : '25.00',
+        amount:
+          (address.state ?? '').toUpperCase() === 'SP' ? '15.00' : '25.00',
         estimatedDays: 7,
         destinationZipCode: zipCode,
       },

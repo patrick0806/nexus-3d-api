@@ -12,16 +12,16 @@ import { UpdateUserService } from './update.service';
 @ApiTags(API_TAGS.USERS)
 @Controller('me')
 export class UpdateUserController {
-    constructor(private readonly service: UpdateUserService) { }
+  constructor(private readonly service: UpdateUserService) {}
 
-    @ApiOperation({ summary: 'Update the current user' })
-    @ApiOkResponse({ standardSchema: userSchema })
-    @Can(UserPolicy, 'manage')
-    @Patch()
-    handle(
-        @Body({ schema: updateUserSchema }) data: UpdateUserDTO,
-        @CurrentUser() user: AuthUser,
-    ) {
-        return this.service.execute(user.id, data);
-    }
+  @ApiOperation({ summary: 'Update the current user' })
+  @ApiOkResponse({ standardSchema: userSchema })
+  @Can(UserPolicy, 'manage')
+  @Patch()
+  handle(
+    @Body({ schema: updateUserSchema }) data: UpdateUserDTO,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.service.execute(user.id, data);
+  }
 }

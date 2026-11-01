@@ -9,7 +9,7 @@ import { ApiTags } from '@nestjs/swagger';
 @Public()
 @Controller('webhooks/mercado-pago')
 export class MercadoPagoWebhookController {
-  constructor(private readonly service: MercadoPagoWebhookService) { }
+  constructor(private readonly service: MercadoPagoWebhookService) {}
 
   @Post()
   handle(

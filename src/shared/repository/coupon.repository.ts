@@ -4,7 +4,10 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { coupons, type NewCoupon } from '@config/database/schema';
 import type { dbRelations } from '@config/database/schema/relations';
 import type { DatabaseExecutor } from './database-executor';
-import type { PaginatedResponse, PaginationDTO } from '@shared/dtos/pagination.dto';
+import type {
+  PaginatedResponse,
+  PaginationDTO,
+} from '@shared/dtos/pagination.dto';
 import type { Coupon } from '@config/database/schema/order';
 
 export class CouponRepository {

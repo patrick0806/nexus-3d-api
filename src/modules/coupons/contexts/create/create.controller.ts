@@ -9,7 +9,7 @@ import { API_TAGS } from '@shared/constants';
 @ApiTags(API_TAGS.COUPONS)
 @Controller()
 export class CreateCouponController {
-  constructor(private readonly service: CreateCouponService) { }
+  constructor(private readonly service: CreateCouponService) {}
   @Can(AdminPolicy, 'manage')
   @Post()
   handle(@Body({ schema: couponSchema }) data: CreateCouponDTO) {

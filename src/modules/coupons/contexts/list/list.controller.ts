@@ -11,7 +11,7 @@ import { listCouponsSchema, type ListCouponsDTO } from './list.schema';
 @ApiTags(API_TAGS.COUPONS)
 @Controller()
 export class ListCouponsController {
-  constructor(private readonly service: ListCouponsService) { }
+  constructor(private readonly service: ListCouponsService) {}
   @Can(AdminPolicy, 'manage')
   @ApiOperation({ summary: 'List coupons' })
   @ApiOkResponse({ standardSchema: PaginatedResponseSchema(couponSchema) })

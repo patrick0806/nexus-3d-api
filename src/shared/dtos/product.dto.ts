@@ -1,5 +1,6 @@
 import z from 'zod';
 import { categorySchema } from './category.dto';
+import { themeSchema } from './theme.dto';
 
 const productStatusSchema = z.enum(['ACTIVE', 'ARCHIVED']);
 export type ProductStatusDTO = z.infer<typeof productStatusSchema>;
@@ -74,6 +75,7 @@ export const productSchema = z
     length: z.string().describe('Package length in centimeters.'),
     weight: z.string().describe('Package weight in kilograms.'),
     categories: z.array(categorySchema),
+    theme: themeSchema.nullable(),
     variants: z.array(productVariantSchema),
     images: z.array(productImageSchema),
     ...timestamps,

@@ -1,4 +1,5 @@
 export { CategoryRepository } from './category.repository';
+export { ThemeRepository } from './theme.repository';
 export { UsersRepository } from './user.repository';
 export { ProductRepository } from './product.repository';
 export { ProductVariantRepository } from './productVariant.repository';

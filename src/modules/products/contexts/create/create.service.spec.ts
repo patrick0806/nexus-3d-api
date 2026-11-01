@@ -30,7 +30,14 @@ function makeCreateService(overrides: Record<string, unknown> = {}) {
     findBySlug: vi.fn().mockResolvedValue(undefined),
     findBySku: vi.fn().mockResolvedValue(undefined),
     create: vi.fn().mockResolvedValue(product),
-    findById: vi.fn().mockResolvedValue({ ...product, categories: [], variants: [], images: [] }),
+    findById: vi
+      .fn()
+      .mockResolvedValue({
+        ...product,
+        categories: [],
+        variants: [],
+        images: [],
+      }),
     ...overrides,
   };
   const variantRepository = {
@@ -43,7 +50,9 @@ function makeCreateService(overrides: Record<string, unknown> = {}) {
   const pcRepository = { create: vi.fn().mockResolvedValue(undefined) };
   const tx = {};
   const db = {
-    transaction: vi.fn(async (callback: (value: unknown) => Promise<void>) => callback(tx)),
+    transaction: vi.fn(async (callback: (value: unknown) => Promise<void>) =>
+      callback(tx),
+    ),
   };
   const service = new CreateProductService(
     db as never,
@@ -52,7 +61,15 @@ function makeCreateService(overrides: Record<string, unknown> = {}) {
     categoryRepository as never,
     pcRepository as never,
   );
-  return { service, db, productRepository, variantRepository, categoryRepository, pcRepository, tx };
+  return {
+    service,
+    db,
+    productRepository,
+    variantRepository,
+    categoryRepository,
+    pcRepository,
+    tx,
+  };
 }
 
 describe('CreateProductService', () => {
@@ -63,7 +80,10 @@ describe('CreateProductService', () => {
 
     expect(mocks.db.transaction).toHaveBeenCalledTimes(1);
     expect(mocks.productRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({ slug: 'blue-shirt', sku: expect.stringMatching(/^BLUE-SHIRT-/) }),
+      expect.objectContaining({
+        slug: 'blue-shirt',
+        sku: expect.stringMatching(/^BLUE-SHIRT-/),
+      }),
       mocks.tx,
     );
     expect(mocks.pcRepository.create).toHaveBeenCalledWith(
@@ -84,9 +104,13 @@ describe('CreateProductService', () => {
   });
 
   it('rejects a duplicate product slug before opening a transaction', async () => {
-    const mocks = makeCreateService({ findBySlug: vi.fn().mockResolvedValue(product) });
+    const mocks = makeCreateService({
+      findBySlug: vi.fn().mockResolvedValue(product),
+    });
 
-    await expect(mocks.service.execute(input)).rejects.toBeInstanceOf(ConflictException);
+    await expect(mocks.service.execute(input)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(mocks.db.transaction).not.toHaveBeenCalled();
   });
 
@@ -94,16 +118,26 @@ describe('CreateProductService', () => {
     const mocks = makeCreateService();
     mocks.categoryRepository.findById.mockResolvedValue(undefined);
 
-    await expect(mocks.service.execute(input)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(mocks.service.execute(input)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     expect(mocks.db.transaction).not.toHaveBeenCalled();
   });
 
   it('rejects after three SKU conflicts', async () => {
-    const mocks = makeCreateService({ findBySku: vi.fn().mockResolvedValue(product) });
-    mocks.variantRepository.findBySku.mockResolvedValue({ id: 'variant-existing' });
+    const mocks = makeCreateService({
+      findBySku: vi.fn().mockResolvedValue(product),
+    });
+    mocks.variantRepository.findBySku.mockResolvedValue({
+      id: 'variant-existing',
+    });
 
-    await expect(mocks.service.execute(input)).rejects.toBeInstanceOf(ConflictException);
-    expect(mocks.productRepository.findBySku.mock.calls.length).toBeGreaterThanOrEqual(3);
+    await expect(mocks.service.execute(input)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(
+      mocks.productRepository.findBySku.mock.calls.length,
+    ).toBeGreaterThanOrEqual(3);
     expect(mocks.db.transaction).not.toHaveBeenCalled();
   });
 

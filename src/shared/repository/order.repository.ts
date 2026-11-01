@@ -82,7 +82,9 @@ export class OrderRepository {
       name?: string;
       email?: string;
     },
-  ): Promise<PaginatedResponse<Order & { user: { name: string; email: string } }>> {
+  ): Promise<
+    PaginatedResponse<Order & { user: { name: string; email: string } }>
+  > {
     const where = this.buildListFilter(filters);
     const skip = (pagination.page - 1) * pagination.pageSize;
     const [rows, totalRows] = await Promise.all([
@@ -204,7 +206,10 @@ export class OrderRepository {
         and(
           eq(orders.id, id),
           isNull(orders.melhorEnvioOrderId),
-          or(isNull(orders.melhorEnvioStatus), ne(orders.melhorEnvioStatus, 'CREATING')),
+          or(
+            isNull(orders.melhorEnvioStatus),
+            ne(orders.melhorEnvioStatus, 'CREATING'),
+          ),
         ),
       )
       .returning();
@@ -220,7 +225,12 @@ export class OrderRepository {
 
   private async withOrderRelations(
     order: Order,
-    user: { name: string; email: string; cpf?: string | null; phoneNumber?: string | null },
+    user: {
+      name: string;
+      email: string;
+      cpf?: string | null;
+      phoneNumber?: string | null;
+    },
   ) {
     const [items, payment] = await Promise.all([
       this.db.select().from(orderItems).where(eq(orderItems.orderId, order.id)),
@@ -239,7 +249,8 @@ export class OrderRepository {
     const conditions: SQL[] = [];
     if (filters.userId) conditions.push(eq(orders.userId, filters.userId));
     if (filters.status) conditions.push(eq(orders.status, filters.status));
-    if (filters.orderNumber) conditions.push(like(orders.orderNumber, `%${filters.orderNumber}%`));
+    if (filters.orderNumber)
+      conditions.push(like(orders.orderNumber, `%${filters.orderNumber}%`));
     if (filters.name) conditions.push(ilike(users.name, `%${filters.name}%`));
     if (filters.email) conditions.push(like(users.email, `%${filters.email}%`));
     return conditions.length ? and(...conditions) : undefined;

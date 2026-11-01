@@ -1,6 +1,10 @@
 import { BadGatewayException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { FakePaymentProvider, MercadoPagoPaymentProvider, mapMercadoPagoStatus } from './payment.provider';
+import {
+  FakePaymentProvider,
+  MercadoPagoPaymentProvider,
+  mapMercadoPagoStatus,
+} from './payment.provider';
 
 const input = {
   orderId: 'order-1',
@@ -25,21 +29,23 @@ const input = {
   },
 };
 
-function makeProvider(response = {
-  ok: true,
-  status: 201,
-  data: {
-    id: 12345,
-    status: 'approved',
-    point_of_interaction: {
-      transaction_data: {
-        qr_code: 'qr-code',
-        qr_code_base64: 'qr-base64',
-        ticket_url: 'https://ticket.example.com',
+function makeProvider(
+  response = {
+    ok: true,
+    status: 201,
+    data: {
+      id: 12345,
+      status: 'approved',
+      point_of_interaction: {
+        transaction_data: {
+          qr_code: 'qr-code',
+          qr_code_base64: 'qr-base64',
+          ticket_url: 'https://ticket.example.com',
+        },
       },
     },
   },
-}) {
+) {
   const http = {
     post: vi.fn().mockResolvedValue(response),
     get: vi.fn().mockResolvedValue(response),
@@ -99,7 +105,10 @@ describe('MercadoPagoPaymentProvider', () => {
       },
     });
 
-    expect(result).toMatchObject({ providerPaymentId: '456', status: 'PROCESSING' });
+    expect(result).toMatchObject({
+      providerPaymentId: '456',
+      status: 'PROCESSING',
+    });
     expect(mocks.http.post.mock.calls[0][1].json).toMatchObject({
       payment_method_id: 'pix',
     });
@@ -110,11 +119,20 @@ describe('MercadoPagoPaymentProvider', () => {
   });
 
   it('builds a boleto CNPJ payment without optional card fields or address', async () => {
-    const mocks = makeProvider({ ok: true, status: 201, data: { id: 789, status: 'pending' } });
+    const mocks = makeProvider({
+      ok: true,
+      status: 201,
+      data: { id: 789, status: 'pending' },
+    });
     await mocks.provider.createPayment({
       ...input,
       payerAddress: undefined,
-      payment: { method: 'BOLETO', installments: 1, payerEmail: 'company@example.com', payerDocument: '12.345.678/0001-90' },
+      payment: {
+        method: 'BOLETO',
+        installments: 1,
+        payerEmail: 'company@example.com',
+        payerDocument: '12.345.678/0001-90',
+      },
     });
     expect(mocks.http.post.mock.calls[0][1].json).toMatchObject({
       payment_method_id: 'bolbradesco',
@@ -126,14 +144,26 @@ describe('MercadoPagoPaymentProvider', () => {
   it('converts network and provider failures to BadGatewayException', async () => {
     const network = makeProvider();
     network.http.post.mockRejectedValue(new Error('timeout'));
-    await expect(network.provider.createPayment(input)).rejects.toBeInstanceOf(BadGatewayException);
+    await expect(network.provider.createPayment(input)).rejects.toBeInstanceOf(
+      BadGatewayException,
+    );
 
-    const rejected = makeProvider({ ok: false, status: 400, data: { error: 'invalid_payment' } });
-    await expect(rejected.provider.createPayment(input)).rejects.toBeInstanceOf(BadGatewayException);
+    const rejected = makeProvider({
+      ok: false,
+      status: 400,
+      data: { error: 'invalid_payment' },
+    });
+    await expect(rejected.provider.createPayment(input)).rejects.toBeInstanceOf(
+      BadGatewayException,
+    );
   });
 
   it('retrieves a payment and rejects incomplete provider responses', async () => {
-    const mocks = makeProvider({ ok: true, status: 200, data: { id: 12345, status: 'approved' } });
+    const mocks = makeProvider({
+      ok: true,
+      status: 200,
+      data: { id: 12345, status: 'approved' },
+    });
     await expect(mocks.provider.findPayment('12345')).resolves.toEqual({
       id: 12345,
       status: 'approved',
@@ -143,19 +173,25 @@ describe('MercadoPagoPaymentProvider', () => {
     });
 
     const missing = makeProvider({ ok: true, status: 200, data: {} });
-    await expect(missing.provider.findPayment('12345')).rejects.toBeInstanceOf(BadGatewayException);
+    await expect(missing.provider.findPayment('12345')).rejects.toBeInstanceOf(
+      BadGatewayException,
+    );
   });
 
   it('converts payment lookup network failures to BadGatewayException', async () => {
     const mocks = makeProvider();
     mocks.http.get.mockRejectedValue(new Error('timeout'));
-    await expect(mocks.provider.findPayment('12345')).rejects.toBeInstanceOf(BadGatewayException);
+    await expect(mocks.provider.findPayment('12345')).rejects.toBeInstanceOf(
+      BadGatewayException,
+    );
   });
 });
 
 describe('FakePaymentProvider', () => {
   it('creates a pending payment using the order identifier', async () => {
-    await expect(new FakePaymentProvider().createPayment({ orderId: 'order-1' } as never)).resolves.toEqual({
+    await expect(
+      new FakePaymentProvider().createPayment({ orderId: 'order-1' } as never),
+    ).resolves.toEqual({
       providerPaymentId: 'fake_order-1',
       status: 'PENDING',
     });

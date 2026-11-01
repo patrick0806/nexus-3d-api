@@ -8,7 +8,7 @@ import { ApiTags } from '@nestjs/swagger';
 @ApiTags(API_TAGS.COUPONS)
 @Controller()
 export class DeleteCouponController {
-  constructor(private readonly service: DeleteCouponService) { }
+  constructor(private readonly service: DeleteCouponService) {}
   @Can(AdminPolicy, 'manage')
   @Delete(':id')
   handle(@Param('id') id: string) {

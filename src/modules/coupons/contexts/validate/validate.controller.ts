@@ -13,7 +13,7 @@ import { Public } from '@nestjs/authentication';
 @ApiTags(API_TAGS.COUPONS)
 @Controller()
 export class ValidateCouponController {
-  constructor(private readonly service: ValidateCouponService) { }
+  constructor(private readonly service: ValidateCouponService) {}
   @Post('validate')
   handle(@Body({ schema: validateCouponSchema }) data: ValidateCouponDTO) {
     return this.service.execute(data);

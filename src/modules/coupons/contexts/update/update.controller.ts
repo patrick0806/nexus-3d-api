@@ -9,7 +9,7 @@ import { API_TAGS } from '@shared/constants';
 @ApiTags(API_TAGS.COUPONS)
 @Controller()
 export class UpdateCouponController {
-  constructor(private readonly service: UpdateCouponService) { }
+  constructor(private readonly service: UpdateCouponService) {}
   @Can(AdminPolicy, 'manage')
   @Patch(':id')
   handle(

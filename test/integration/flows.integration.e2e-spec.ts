@@ -38,7 +38,9 @@ describe('Main application flows', () => {
         'DELETE FROM sessions WHERE user_id IN (SELECT id::text FROM users WHERE email = $1)',
         [customerEmail],
       );
-      await context.pool.query('DELETE FROM users WHERE email = $1', [customerEmail]);
+      await context.pool.query('DELETE FROM users WHERE email = $1', [
+        customerEmail,
+      ]);
     }
 
     await closeIntegrationContext(context, {
@@ -61,7 +63,8 @@ describe('Main application flows', () => {
         context.sessionCookie,
       ).send({
         name: productName,
-        description: 'Product used by the complete admin and customer integration flow.',
+        description:
+          'Product used by the complete admin and customer integration flow.',
         status: 'ACTIVE',
         price: 100,
         stock: 20,
@@ -142,28 +145,35 @@ describe('Main application flows', () => {
         active: true,
       });
       expect(coupon.status).toBe(201);
-      expect(coupon.body).toMatchObject({ code: couponCode, discountType: 'PERCENTAGE' });
+      expect(coupon.body).toMatchObject({
+        code: couponCode,
+        discountType: 'PERCENTAGE',
+      });
     });
   });
 
   describe('Customer Flow', () => {
     beforeAll(async () => {
       customerEmail = `integration-customer-${runId}@example.com`;
-      const signUp = await request(context.server).post(api('/auth/sign-up')).send({
-        name: 'Integration Customer',
-        email: customerEmail,
-        password: 'password123',
-      });
+      const signUp = await request(context.server)
+        .post(api('/auth/sign-up'))
+        .send({
+          name: 'Integration Customer',
+          email: customerEmail,
+          password: 'password123',
+        });
       expect(signUp.status).toBe(201);
 
-      const signIn = await request(context.server).post(api('/auth/sign-in')).send({
-        email: customerEmail,
-        password: 'password123',
-      });
+      const signIn = await request(context.server)
+        .post(api('/auth/sign-in'))
+        .send({
+          email: customerEmail,
+          password: 'password123',
+        });
       expect(signIn.status).toBe(200);
       customerCookie = Array.isArray(signIn.headers['set-cookie'])
         ? signIn.headers['set-cookie'].join('; ')
-        : signIn.headers['set-cookie'] ?? '';
+        : (signIn.headers['set-cookie'] ?? '');
     });
 
     it('lists the active product and buys percentage, fixed and coupon prices correctly', async () => {
@@ -171,15 +181,24 @@ describe('Main application flows', () => {
         .get(api('/products'))
         .query({ page: 1, pageSize: 20, name: productName });
       expect(list.status).toBe(200);
-      const listedProduct = list.body.content.find((item: { id: string }) => item.id === productId);
+      const listedProduct = list.body.content.find(
+        (item: { id: string }) => item.id === productId,
+      );
       expect(listedProduct).toMatchObject({ id: productId, status: 'ACTIVE' });
-      expect(listedProduct.variants).toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: percentageVariantId, status: 'ACTIVE' }),
-        expect.objectContaining({ id: fixedVariantId, status: 'ACTIVE' }),
-      ]));
-      expect(listedProduct.variants).not.toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: archivedVariantId }),
-      ]));
+      expect(listedProduct.variants).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: percentageVariantId,
+            status: 'ACTIVE',
+          }),
+          expect.objectContaining({ id: fixedVariantId, status: 'ACTIVE' }),
+        ]),
+      );
+      expect(listedProduct.variants).not.toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: archivedVariantId }),
+        ]),
+      );
 
       const shippingAddress = {
         recipientName: 'Integration Customer',
@@ -200,12 +219,14 @@ describe('Main application flows', () => {
       const percentageOrder = await authenticated(
         request(context.server).post(api('/orders/checkout')),
         customerCookie,
-      ).set('Idempotency-Key', `flow-percentage-${runId}`).send({
-        items: [{ variantId: percentageVariantId, quantity: 1 }],
-        shippingAddress,
-        shippingMethod: 'STANDARD',
-        payment,
-      });
+      )
+        .set('Idempotency-Key', `flow-percentage-${runId}`)
+        .send({
+          items: [{ variantId: percentageVariantId, quantity: 1 }],
+          shippingAddress,
+          shippingMethod: 'STANDARD',
+          payment,
+        });
       expect(percentageOrder.status).toBe(201);
       expect(percentageOrder.body).toMatchObject({
         subtotal: '80.00',
@@ -218,12 +239,14 @@ describe('Main application flows', () => {
       const fixedOrder = await authenticated(
         request(context.server).post(api('/orders/checkout')),
         customerCookie,
-      ).set('Idempotency-Key', `flow-fixed-${runId}`).send({
-        items: [{ variantId: fixedVariantId, quantity: 1 }],
-        shippingAddress,
-        shippingMethod: 'STANDARD',
-        payment,
-      });
+      )
+        .set('Idempotency-Key', `flow-fixed-${runId}`)
+        .send({
+          items: [{ variantId: fixedVariantId, quantity: 1 }],
+          shippingAddress,
+          shippingMethod: 'STANDARD',
+          payment,
+        });
       expect(fixedOrder.status).toBe(201);
       expect(fixedOrder.body).toMatchObject({
         subtotal: '85.00',
@@ -236,13 +259,15 @@ describe('Main application flows', () => {
       const couponOrder = await authenticated(
         request(context.server).post(api('/orders/checkout')),
         customerCookie,
-      ).set('Idempotency-Key', `flow-coupon-${runId}`).send({
-        items: [{ variantId: percentageVariantId, quantity: 1 }],
-        couponCode,
-        shippingAddress,
-        shippingMethod: 'STANDARD',
-        payment,
-      });
+      )
+        .set('Idempotency-Key', `flow-coupon-${runId}`)
+        .send({
+          items: [{ variantId: percentageVariantId, quantity: 1 }],
+          couponCode,
+          shippingAddress,
+          shippingMethod: 'STANDARD',
+          payment,
+        });
       expect(couponOrder.status).toBe(201);
       expect(couponOrder.body).toMatchObject({
         subtotal: '80.00',
@@ -258,25 +283,27 @@ describe('Main application flows', () => {
       const response = await authenticated(
         request(context.server).post(api('/orders/checkout')),
         customerCookie,
-      ).set('Idempotency-Key', `flow-archived-${runId}`).send({
-        items: [{ variantId: archivedVariantId, quantity: 1 }],
-        shippingAddress: {
-          recipientName: 'Integration Customer',
-          zipCode: '01001-000',
-          street: 'Rua Teste',
-          number: '10',
-          neighborhood: 'Centro',
-          city: 'São Paulo',
-          state: 'SP',
-        },
-        shippingMethod: 'STANDARD',
-        payment: {
-          method: 'PIX',
-          installments: 1,
-          payerEmail: customerEmail,
-          payerDocument: '12345678909',
-        },
-      });
+      )
+        .set('Idempotency-Key', `flow-archived-${runId}`)
+        .send({
+          items: [{ variantId: archivedVariantId, quantity: 1 }],
+          shippingAddress: {
+            recipientName: 'Integration Customer',
+            zipCode: '01001-000',
+            street: 'Rua Teste',
+            number: '10',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+          },
+          shippingMethod: 'STANDARD',
+          payment: {
+            method: 'PIX',
+            installments: 1,
+            payerEmail: customerEmail,
+            payerDocument: '12345678909',
+          },
+        });
       expect(response.status).toBe(404);
     });
   });

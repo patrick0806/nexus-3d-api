@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { SessionAuth } from '@shared/providers';
 import { UsersRepository } from '@shared/repository';
@@ -14,23 +13,23 @@ import { PasswordResetController } from './contexts/passwordReset/passwordReset.
 import { PasswordResetMailer } from '@shared/mail/passwordResetEmail.mailer';
 import { SignoutController } from './contexts/signout/signout.controller';
 @Module({
-    imports: [],
-    controllers: [
-        SignInController,
-        SignUpController,
-        EmailVerificationController,
-        EmailVerifyController,
-        PasswordForgotController,
-        PasswordResetController,
-        SignoutController,
-    ],
-    providers: [
-        SessionAuth,
-        UsersRepository,
-        EmailVerificationMailer,
-        PasswordResetMailer,
-        SignInService,
-        SignUpService,
-    ],
+  imports: [],
+  controllers: [
+    SignInController,
+    SignUpController,
+    EmailVerificationController,
+    EmailVerifyController,
+    PasswordForgotController,
+    PasswordResetController,
+    SignoutController,
+  ],
+  providers: [
+    SessionAuth,
+    UsersRepository,
+    EmailVerificationMailer,
+    PasswordResetMailer,
+    SignInService,
+    SignUpService,
+  ],
 })
-export class AuthModule { }
+export class AuthModule {}

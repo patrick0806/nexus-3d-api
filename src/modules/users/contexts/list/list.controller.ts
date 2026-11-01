@@ -11,13 +11,13 @@ import { userSchema } from '@shared/dtos/user.dto';
 @ApiTags(API_TAGS.USERS)
 @Controller()
 export class ListUsersController {
-    constructor(private service: ListUsersService) { }
+  constructor(private service: ListUsersService) {}
 
-    @ApiOperation({ summary: 'List users' })
-    @ApiOkResponse({ standardSchema: PaginatedResponseSchema(userSchema) })
-    @Can(AdminPolicy, 'manage')
-    @Get()
-    handle(@Query({ schema: listSchemaDTO }) filters: ListUserDTO) {
-        return this.service.execute(filters);
-    }
+  @ApiOperation({ summary: 'List users' })
+  @ApiOkResponse({ standardSchema: PaginatedResponseSchema(userSchema) })
+  @Can(AdminPolicy, 'manage')
+  @Get()
+  handle(@Query({ schema: listSchemaDTO }) filters: ListUserDTO) {
+    return this.service.execute(filters);
+  }
 }

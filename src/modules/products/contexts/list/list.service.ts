@@ -8,21 +8,27 @@ import type { ListProductRequestDTO } from './list.schema';
 
 @Injectable()
 export class ListProductService {
-    constructor(
-        private repository: ProductRepository,
-        private authContext: AuthenticationContext,
-    ) { }
+  constructor(
+    private repository: ProductRepository,
+    private authContext: AuthenticationContext,
+  ) {}
 
-    async execute({ page, pageSize, name, status, categoryId }: ListProductRequestDTO): Promise<PaginatedResponse<ProductDTO>> {
-        const isAdmin = this.authContext?.user?.role === UserRole.ADMIN;
-        if (!isAdmin) {
-            status = 'ACTIVE';
-        }
-
-        return this.repository.list(
-            { page, pageSize },
-            { name, status, categoryId },
-            isAdmin ? undefined : 'ACTIVE',
-        );
+  async execute({
+    page,
+    pageSize,
+    name,
+    status,
+    categoryId,
+  }: ListProductRequestDTO): Promise<PaginatedResponse<ProductDTO>> {
+    const isAdmin = this.authContext?.user?.role === UserRole.ADMIN;
+    if (!isAdmin) {
+      status = 'ACTIVE';
     }
+
+    return this.repository.list(
+      { page, pageSize },
+      { name, status, categoryId },
+      isAdmin ? undefined : 'ACTIVE',
+    );
+  }
 }

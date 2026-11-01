@@ -63,10 +63,12 @@ export const orderSchema = z.object({
   idempotencyKey: z.string(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
-  user: z.object({
-    name: z.string(),
-    email: z.email(),
-  }).optional(),
+  user: z
+    .object({
+      name: z.string(),
+      email: z.email(),
+    })
+    .optional(),
   items: z.array(orderItemSchema).optional(),
   payment: paymentSchema.optional(),
 });

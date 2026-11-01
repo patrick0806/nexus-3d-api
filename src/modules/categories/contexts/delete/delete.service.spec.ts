@@ -24,11 +24,15 @@ describe('DeleteCategoryService', () => {
       delete: vi.fn(),
     };
     const service = new DeleteCategoryService(repository as never);
-    await expect(service.execute('missing')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.execute('missing')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
 
     repository.findById.mockResolvedValue(category);
     repository.countProducts.mockResolvedValue(1);
-    await expect(service.execute(category.id)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.execute(category.id)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(repository.delete).not.toHaveBeenCalled();
   });
 });

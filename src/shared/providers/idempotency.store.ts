@@ -30,7 +30,14 @@ export class DrizzleIdempotencyStore implements IdempotencyStore {
     const hash = hashOf(key);
     for (let attempt = 0; attempt < 5; attempt++) {
       const now = Date.now();
-      const taken = await this.tryAcquire(hash, key, owner, fingerprint, lockTtl, now);
+      const taken = await this.tryAcquire(
+        hash,
+        key,
+        owner,
+        fingerprint,
+        lockTtl,
+        now,
+      );
       if (taken.length) return { state: 'acquired' };
       const state = await this.readState(hash, now);
       if (state) return state;
@@ -108,7 +115,12 @@ export class DrizzleIdempotencyStore implements IdempotencyStore {
     lockTtl: number,
     now: number,
   ) {
-    const lock = { fingerprint, owner, response: null, expiresAt: now + lockTtl };
+    const lock = {
+      fingerprint,
+      owner,
+      response: null,
+      expiresAt: now + lockTtl,
+    };
     return this.db
       .insert(idempotencyKeys)
       .values({ keyHash: hash, key, ...lock })
@@ -120,12 +132,22 @@ export class DrizzleIdempotencyStore implements IdempotencyStore {
       .returning({ keyHash: idempotencyKeys.keyHash });
   }
 
-  private async readState(hash: string, now: number): Promise<IdempotencyAcquireResult | undefined> {
-    const [row] = await this.db.select().from(idempotencyKeys).where(eq(idempotencyKeys.keyHash, hash));
+  private async readState(
+    hash: string,
+    now: number,
+  ): Promise<IdempotencyAcquireResult | undefined> {
+    const [row] = await this.db
+      .select()
+      .from(idempotencyKeys)
+      .where(eq(idempotencyKeys.keyHash, hash));
     if (!row || row.expiresAt <= now) return undefined;
     return row.response === null
       ? { state: 'in-flight', fingerprint: row.fingerprint }
-      : { state: 'completed', fingerprint: row.fingerprint, response: row.response };
+      : {
+          state: 'completed',
+          fingerprint: row.fingerprint,
+          response: row.response,
+        };
   }
 }
 

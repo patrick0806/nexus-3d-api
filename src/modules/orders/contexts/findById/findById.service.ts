@@ -8,7 +8,7 @@ import type { AuthUser } from '@modules/auth/auth-types';
 import { OrderRepository } from '@shared/repository';
 @Injectable()
 export class FindOrderByIdService {
-  constructor(private readonly orderRepository: OrderRepository) { }
+  constructor(private readonly orderRepository: OrderRepository) {}
   async execute(user: AuthUser, orderNumber: string) {
     const order = await this.orderRepository.findByOrderNumber(orderNumber);
     if (!order)

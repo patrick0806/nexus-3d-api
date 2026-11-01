@@ -72,23 +72,27 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
   constructor(
     @InjectHttpClient('mercado-pago')
     private readonly http: HttpClient,
-  ) { }
+  ) {}
 
   async createPayment(input: CreatePaymentInput): Promise<CreatePaymentOutput> {
     const payload = this.buildPaymentPayload(input);
-    let response: Awaited<ReturnType<typeof this.http.post<MercadoPagoPaymentResponse>>>;
+    let response: Awaited<
+      ReturnType<typeof this.http.post<MercadoPagoPaymentResponse>>
+    >;
     try {
-      response = await this.http.post<MercadoPagoPaymentResponse>('/v1/payments', {
-        json: payload,
-        headers: { 'X-Idempotency-Key': input.idempotencyKey },
-      });
+      response = await this.http.post<MercadoPagoPaymentResponse>(
+        '/v1/payments',
+        {
+          json: payload,
+          headers: { 'X-Idempotency-Key': input.idempotencyKey },
+        },
+      );
     } catch (error) {
       this.logger.error({
         category: 'payment.mercadopago.request.failed',
         message: 'Mercado Pago request failed',
         orderId: input.orderId,
-        providerError:
-          error instanceof Error ? error.message : 'Unknown error',
+        providerError: error instanceof Error ? error.message : 'Unknown error',
       });
       throw new BadGatewayException('Mercado Pago is unavailable');
     }
@@ -98,7 +102,9 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
   }
 
   async findPayment(paymentId: string): Promise<MercadoPagoPaymentResponse> {
-    let response: Awaited<ReturnType<typeof this.http.get<MercadoPagoPaymentResponse>>>;
+    let response: Awaited<
+      ReturnType<typeof this.http.get<MercadoPagoPaymentResponse>>
+    >;
     try {
       response = await this.http.get<MercadoPagoPaymentResponse>(
         '/v1/payments/:paymentId',
@@ -125,7 +131,8 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
   }
 
   private buildPaymentPayload(input: CreatePaymentInput) {
-    const paymentMethodId = input.payment.paymentMethodId ??
+    const paymentMethodId =
+      input.payment.paymentMethodId ??
       (input.payment.method === 'PIX' ? 'pix' : 'bolbradesco');
     const document = input.payment.payerDocument.replace(/\D/g, '');
     return {
@@ -134,19 +141,28 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
       external_reference: input.orderId,
       payment_method_id: paymentMethodId,
       installments: input.payment.installments,
-      ...(input.payment.issuerId !== undefined ? { issuer_id: input.payment.issuerId } : {}),
+      ...(input.payment.issuerId !== undefined
+        ? { issuer_id: input.payment.issuerId }
+        : {}),
       ...(input.payment.token ? { token: input.payment.token } : {}),
       payer: {
         email: input.payment.payerEmail,
-        identification: { type: document.length > 11 ? 'CNPJ' : 'CPF', number: document },
-        ...(input.payerAddress ? { address: {
-          zip_code: input.payerAddress.zipCode.replace(/\D/g, ''),
-          street_name: input.payerAddress.street,
-          street_number: input.payerAddress.number,
-          neighborhood: input.payerAddress.neighborhood,
-          city: input.payerAddress.city,
-          federal_unit: input.payerAddress.state,
-        } } : {}),
+        identification: {
+          type: document.length > 11 ? 'CNPJ' : 'CPF',
+          number: document,
+        },
+        ...(input.payerAddress
+          ? {
+              address: {
+                zip_code: input.payerAddress.zipCode.replace(/\D/g, ''),
+                street_name: input.payerAddress.street,
+                street_number: input.payerAddress.number,
+                neighborhood: input.payerAddress.neighborhood,
+                city: input.payerAddress.city,
+                federal_unit: input.payerAddress.state,
+              },
+            }
+          : {}),
       },
     };
   }
@@ -163,12 +179,16 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
         status: response.status,
         providerError: summarizeMercadoPagoError(response.data),
       });
-      throw new BadGatewayException('Mercado Pago rejected the payment request');
+      throw new BadGatewayException(
+        'Mercado Pago rejected the payment request',
+      );
     }
     return response.data as MercadoPagoPaymentResponse & { id: number };
   }
 
-  private toPaymentOutput(body: MercadoPagoPaymentResponse & { id: number }): CreatePaymentOutput {
+  private toPaymentOutput(
+    body: MercadoPagoPaymentResponse & { id: number },
+  ): CreatePaymentOutput {
     const transactionData = body.point_of_interaction?.transaction_data;
     return {
       providerPaymentId: String(body.id),

@@ -10,7 +10,7 @@ import { UserPolicy } from '@shared/polices';
 @ApiTags(API_TAGS.ORDERS)
 @Controller()
 export class FindOrderByIdController {
-  constructor(private readonly service: FindOrderByIdService) { }
+  constructor(private readonly service: FindOrderByIdService) {}
   @Get(':orderNumber')
   @Can.Anyone()
   @ApiOperation({ summary: 'Find an owned order or any order as an admin' })

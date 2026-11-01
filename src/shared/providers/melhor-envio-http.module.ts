@@ -10,14 +10,16 @@ import type { EnviromentVariables } from '@shared/interfaces';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService<EnviromentVariables>) => ({
-        baseUrl: config.get('MELHOR_ENVIO_BASE_URL', {
-          infer: true,
-        }) ?? 'https://sandbox.melhorenvio.com.br',
+        baseUrl:
+          config.get('MELHOR_ENVIO_BASE_URL', {
+            infer: true,
+          }) ?? 'https://sandbox.melhorenvio.com.br',
         headers: {
           Accept: 'application/json',
-          'User-Agent': config.get('MELHOR_ENVIO_USER_AGENT', {
-            infer: true,
-          }) ?? 'Geeknizado (contato técnico)',
+          'User-Agent':
+            config.get('MELHOR_ENVIO_USER_AGENT', {
+              infer: true,
+            }) ?? 'Geeknizado (contato técnico)',
         },
         timeout: '15s',
         retry: { attempts: 2 },
@@ -27,4 +29,4 @@ import type { EnviromentVariables } from '@shared/interfaces';
   ],
   exports: [HttpClientModule],
 })
-export class MelhorEnvioHttpModule { }
+export class MelhorEnvioHttpModule {}

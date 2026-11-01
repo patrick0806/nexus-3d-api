@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { UsersRepository } from '@shared/repository';
 import { MeController } from './contexts/me/me.controller';
@@ -11,19 +10,19 @@ import { FindByIdController } from './contexts/findById/findById.controller';
 import { FindByIdService } from './contexts/findById/findById.service';
 
 @Module({
-    controllers: [
-        MeController,
-        FindByIdController,
-        ListUsersController,
-        UpdateUserController,
-    ],
-    providers: [
-        UserPolicy,
-        AdminPolicy,
-        UsersRepository,
-        FindByIdService,
-        ListUsersService,
-        UpdateUserService,
-    ],
+  controllers: [
+    MeController,
+    FindByIdController,
+    ListUsersController,
+    UpdateUserController,
+  ],
+  providers: [
+    UserPolicy,
+    AdminPolicy,
+    UsersRepository,
+    FindByIdService,
+    ListUsersService,
+    UpdateUserService,
+  ],
 })
-export class UsersModule { }
+export class UsersModule {}

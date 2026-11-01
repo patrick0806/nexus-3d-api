@@ -51,9 +51,7 @@ export class FindCepService {
     }
 
     if (!response.ok) {
-      this.logger.warn(
-        `Brasil API returned ${response.status} for CEP ${cep}`,
-      );
+      this.logger.warn(`Brasil API returned ${response.status} for CEP ${cep}`);
       throw new BadGatewayException('CEP provider returned an error');
     }
 
@@ -61,7 +59,9 @@ export class FindCepService {
       return brasilApiCepResponseSchema.parse(await response.json());
     } catch (error) {
       this.logger.error(`Invalid Brasil API response for CEP ${cep}`, error);
-      throw new BadGatewayException('CEP provider returned an invalid response');
+      throw new BadGatewayException(
+        'CEP provider returned an invalid response',
+      );
     }
   }
 

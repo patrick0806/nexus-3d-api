@@ -66,12 +66,19 @@ export class MercadoPagoWebhookService {
       const providerPayment = await this.paymentProvider.findPayment(
         input.paymentId,
       );
-      const payment = await this.findAndValidatePayment(input.paymentId, providerPayment);
+      const payment = await this.findAndValidatePayment(
+        input.paymentId,
+        providerPayment,
+      );
       const status = mapMercadoPagoStatus(providerPayment.status);
       const previousStatus = payment.status;
       const persistedPayment = payment.providerPaymentId
         ? payment
-        : await this.paymentRepository.updateProviderPayment(payment.id, input.paymentId, status);
+        : await this.paymentRepository.updateProviderPayment(
+            payment.id,
+            input.paymentId,
+            status,
+          );
       const updatedPayment = await this.paymentRepository.updateFromWebhook(
         persistedPayment.id,
         persistedPayment.orderId,
@@ -80,7 +87,11 @@ export class MercadoPagoWebhookService {
       );
       const effectiveStatus = updatedPayment?.status ?? payment.status;
       if (effectiveStatus === 'PAID' || effectiveStatus === 'CANCELLED') {
-        await this.notifyStatusChange(payment.orderId, previousStatus, effectiveStatus);
+        await this.notifyStatusChange(
+          payment.orderId,
+          previousStatus,
+          effectiveStatus,
+        );
       }
       await this.webhookEventRepository.markProcessed(claimed.event.id);
       return { received: true };
@@ -95,20 +106,34 @@ export class MercadoPagoWebhookService {
 
   private async findAndValidatePayment(
     paymentId: string,
-    providerPayment: Awaited<ReturnType<MercadoPagoPaymentProvider['findPayment']>>,
+    providerPayment: Awaited<
+      ReturnType<MercadoPagoPaymentProvider['findPayment']>
+    >,
   ) {
     if (String(providerPayment.id) !== paymentId) {
-      throw new BadRequestException('Payment id does not match the notification');
+      throw new BadRequestException(
+        'Payment id does not match the notification',
+      );
     }
-    let payment = await this.paymentRepository.findByProviderPaymentId(paymentId);
+    let payment =
+      await this.paymentRepository.findByProviderPaymentId(paymentId);
     if (!payment && providerPayment.external_reference) {
-      payment = await this.paymentRepository.findByProviderOrderId(providerPayment.external_reference);
+      payment = await this.paymentRepository.findByProviderOrderId(
+        providerPayment.external_reference,
+      );
     }
-    if (!payment) throw new ServiceUnavailableException('Payment is not registered locally yet');
+    if (!payment)
+      throw new ServiceUnavailableException(
+        'Payment is not registered locally yet',
+      );
     if (payment.providerPaymentId && payment.providerPaymentId !== paymentId) {
-      throw new BadRequestException('Payment id does not match the notification');
+      throw new BadRequestException(
+        'Payment id does not match the notification',
+      );
     }
-    if (Number(providerPayment.transaction_amount ?? 0) !== Number(payment.amount)) {
+    if (
+      Number(providerPayment.transaction_amount ?? 0) !== Number(payment.amount)
+    ) {
       throw new BadRequestException('Payment amount does not match the order');
     }
     return payment;
@@ -119,7 +144,11 @@ export class MercadoPagoWebhookService {
     previousStatus: PaymentStatusUpdatedEvent['previousStatus'],
     status: PaymentStatusUpdatedEvent['status'],
   ): Promise<void> {
-    if (!(['PAID', 'CANCELLED'] as string[]).includes(status) || previousStatus === status) return;
+    if (
+      !(['PAID', 'CANCELLED'] as string[]).includes(status) ||
+      previousStatus === status
+    )
+      return;
     const order = await this.orderRepository.findById(orderId);
     if (!order) return;
     const paymentStatusUpdatedEvent: PaymentStatusUpdatedEvent = {
@@ -129,13 +158,17 @@ export class MercadoPagoWebhookService {
       previousStatus,
       status,
     };
-    void this.eventEmitter.emitAsync(PAYMENT_STATUS_UPDATED_EVENT, paymentStatusUpdatedEvent).catch(() => undefined);
+    void this.eventEmitter
+      .emitAsync(PAYMENT_STATUS_UPDATED_EVENT, paymentStatusUpdatedEvent)
+      .catch(() => undefined);
     const user = await this.usersRepository.findById(order.userId);
     if (!user) return;
     const template = status === 'PAID' ? 'paid' : 'cancelled';
-    void this.notificationMailer.send(user.email, template, {
-      ...toOrderNotificationData(order),
-    }).catch(() => undefined);
+    void this.notificationMailer
+      .send(user.email, template, {
+        ...toOrderNotificationData(order),
+      })
+      .catch(() => undefined);
   }
 
   private validateSignature(input: {

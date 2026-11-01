@@ -104,6 +104,22 @@ Use o `slug` nas URLs da loja. A página de detalhe deve:
 
 Produtos arquivados não ficam disponíveis para usuários comuns.
 
+## Temas
+
+Temas são opcionais e cada produto pode estar associado a no máximo um tema por meio de `themeId`. A associação pode ser informada na criação do produto ou alterada na edição; envie `themeId: null` para removê-la.
+
+### Listar temas
+
+`GET /api/v1/themes?page=1&pageSize=20&name=minimalista`
+
+A listagem segue o mesmo envelope paginado das categorias, com `page`, `pageSize`, `totalElements`, `totalPages` e `content`. Usuários comuns visualizam apenas temas ativos; administradores podem filtrar por `isActive`.
+
+### Gerenciar temas
+
+Administradores podem usar `POST /api/v1/themes`, `PATCH /api/v1/themes/:id`, `GET /api/v1/themes/:slug` e `DELETE /api/v1/themes/:id`. Um tema associado a produtos não pode ser removido.
+
+Categorias e temas possuem `imageUrl` e `imageKey`. Para iniciar um upload, use `POST /api/v1/categories/:id/generate-image-url` ou `POST /api/v1/themes/:id/generate-image-url` com `{ "contentType": "image/webp" }`. A URL retornada é pré-assinada para o bucket existente; as chaves são gravadas em `Categoria/<slug>.<extensão>` e `Tema/<slug>.<extensão>`, dentro da pasta do ambiente (`DEV` ou `PROD`).
+
 ## Estrutura esperada de produto
 
 Os nomes exatos dos campos devem ser conferidos pelo contrato OpenAPI gerado pela aplicação, mas o agregado possui estes conceitos:

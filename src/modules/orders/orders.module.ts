@@ -6,9 +6,7 @@ import {
   ProductVariantRepository,
   CouponRepository,
 } from '@shared/repository';
-import {
-  MercadoPagoPaymentProvider,
-} from '@shared/providers';
+import { MercadoPagoPaymentProvider } from '@shared/providers';
 import { MercadoPagoHttpModule } from '@shared/providers/mercado-pago-http.module';
 import { ShippingModule } from '@modules/shipping/shipping.module';
 import { CheckoutController } from './contexts/checkout/checkout.controller';

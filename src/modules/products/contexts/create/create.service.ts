@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Optional,
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import {
@@ -9,6 +10,7 @@ import {
   ProductCategoryRepository,
   ProductRepository,
   ProductVariantRepository,
+  ThemeRepository,
 } from '@shared/repository';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { CreateProductDTO } from './create.schema';
@@ -27,27 +29,45 @@ export class CreateProductService {
     private variantRepository: ProductVariantRepository,
     private categoryRepository: CategoryRepository,
     private pcRepository: ProductCategoryRepository,
+    @Optional() private themeRepository?: ThemeRepository,
   ) {}
 
   async execute(data: CreateProductDTO): Promise<ProductDTO> {
     const attributes = data.attributes ?? {};
     const slug = slugfy(data.name);
-    await this.ensureProductCanBeCreated(slug, data.categoryId);
+    await this.ensureProductCanBeCreated(slug, data.categoryId, data.themeId);
     const { productSku, variantSku } = await this.generateUniqueSkus(
       data.name,
       attributes,
       1,
     );
-    const createdId = await this.createProductAggregate(data, slug, attributes, productSku, variantSku);
+    const createdId = await this.createProductAggregate(
+      data,
+      slug,
+      attributes,
+      productSku,
+      variantSku,
+    );
     return this.productRepository.findById(createdId);
   }
 
-  private async ensureProductCanBeCreated(slug: string, categoryId: string): Promise<void> {
+  private async ensureProductCanBeCreated(
+    slug: string,
+    categoryId: string,
+    themeId?: string | null,
+  ): Promise<void> {
     if (await this.productRepository.findBySlug(slug)) {
       throw new ConflictException(`Product with this ${slug} already exists`);
     }
     if (!(await this.categoryRepository.findById(categoryId))) {
       throw new BadRequestException('Invalid category id');
+    }
+    if (
+      themeId &&
+      this.themeRepository &&
+      !(await this.themeRepository.findById(themeId))
+    ) {
+      throw new BadRequestException('Invalid theme id');
     }
   }
 
@@ -60,10 +80,19 @@ export class CreateProductService {
   ): Promise<string> {
     let createdId = '';
     await this.db.transaction(async (tx) => {
-      const product = await this.productRepository.create(this.productData(data, slug, productSku), tx);
+      const product = await this.productRepository.create(
+        this.productData(data, slug, productSku),
+        tx,
+      );
       createdId = product.id;
-      await this.pcRepository.create({ productId: product.id, categoryId: data.categoryId }, tx);
-      await this.variantRepository.create(this.variantData(data, attributes, product.id, variantSku), tx);
+      await this.pcRepository.create(
+        { productId: product.id, categoryId: data.categoryId },
+        tx,
+      );
+      await this.variantRepository.create(
+        this.variantData(data, attributes, product.id, variantSku),
+        tx,
+      );
     });
     return createdId;
   }
@@ -79,6 +108,7 @@ export class CreateProductService {
       weight: (data.weight ?? 1).toFixed(3),
       description: data.description,
       sku,
+      themeId: data.themeId ?? null,
     };
   }
 
@@ -97,7 +127,9 @@ export class CreateProductService {
       price: data.price.toFixed(2),
       stock: data.stock,
       discount: data.discount as unknown as string,
-      ...(data.discountType !== undefined ? { discountType: data.discountType } : {}),
+      ...(data.discountType !== undefined
+        ? { discountType: data.discountType }
+        : {}),
       attributes,
     };
   }

@@ -1,2 +1,2 @@
-export * from './admin.police'
-export * from './user.policy'
+export * from './admin.police';
+export * from './user.policy';

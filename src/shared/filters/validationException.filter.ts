@@ -15,7 +15,7 @@ import { ExceptionDetail, Exception } from './exception';
 
 @Catch(ValidationException)
 export class ValidationExceptionFilter implements ExceptionFilter {
-  private logger = new Logger("Validate Exception Filter");
+  private logger = new Logger('Validate Exception Filter');
   catch(exception: ValidationException, host: ArgumentsHost) {
     const context = host.switchToHttp();
     const request = context.getRequest<FastifyRequest>();
@@ -35,19 +35,17 @@ export class ValidationExceptionFilter implements ExceptionFilter {
       [exceptionDeatils],
     );
 
-    this.logger.error(
-      {
-        code: exception.error,
-        message: exception.message,
-        details: exceptionDeatils,
-        level: 'warn',
-        timestamp: new Date().toISOString(),
-        method: request.method,
-        path: request.url,
-        statusCode: HttpStatus.BAD_REQUEST,
-        transactionId,
-      },
-    );
+    this.logger.error({
+      code: exception.error,
+      message: exception.message,
+      details: exceptionDeatils,
+      level: 'warn',
+      timestamp: new Date().toISOString(),
+      method: request.method,
+      path: request.url,
+      statusCode: HttpStatus.BAD_REQUEST,
+      transactionId,
+    });
 
     response.code(HttpStatus.BAD_REQUEST).send(exceptionResponse);
   }

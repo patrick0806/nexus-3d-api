@@ -34,8 +34,9 @@ describe('WebhookEventRepository', () => {
     const insert = chain([event]);
     mocks.db.insert.mockReturnValue(insert);
 
-    await expect(mocks.repository.claim('MERCADO_PAGO', 'request-1', 'mp-1', 'payment'))
-      .resolves.toEqual({ claimed: true, event });
+    await expect(
+      mocks.repository.claim('MERCADO_PAGO', 'request-1', 'mp-1', 'payment'),
+    ).resolves.toEqual({ claimed: true, event });
 
     expect(insert.values).toHaveBeenCalledWith({
       provider: 'MERCADO_PAGO',
@@ -58,8 +59,9 @@ describe('WebhookEventRepository', () => {
     mocks.db.select.mockReturnValue(select);
     mocks.db.update.mockReturnValue(update);
 
-    await expect(mocks.repository.claim('MERCADO_PAGO', 'request-1', 'mp-1'))
-      .resolves.toEqual({ claimed: true, event: retried });
+    await expect(
+      mocks.repository.claim('MERCADO_PAGO', 'request-1', 'mp-1'),
+    ).resolves.toEqual({ claimed: true, event: retried });
     expect(update.set).toHaveBeenCalledWith({
       status: 'PROCESSING',
       error: null,
@@ -76,8 +78,9 @@ describe('WebhookEventRepository', () => {
     select.where.mockResolvedValue([existing]);
     mocks.db.select.mockReturnValue(select);
 
-    await expect(mocks.repository.claim('MERCADO_PAGO', 'request-1', 'mp-1'))
-      .resolves.toEqual({ claimed: false, event: existing });
+    await expect(
+      mocks.repository.claim('MERCADO_PAGO', 'request-1', 'mp-1'),
+    ).resolves.toEqual({ claimed: false, event: existing });
     expect(mocks.db.update).not.toHaveBeenCalled();
   });
 

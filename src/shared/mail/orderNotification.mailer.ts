@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Mailer, type Mailable } from '@nestjs/mail';
-import type { Order, OrderItem, Payment, ShippingAddressSnapshot } from '@config/database/schema';
+import type {
+  Order,
+  OrderItem,
+  Payment,
+  ShippingAddressSnapshot,
+} from '@config/database/schema';
 
 export type OrderNotificationData = {
   orderNumber: string;
@@ -42,7 +47,17 @@ type OrderNotificationOrder = Pick<
   | 'shippingAddressSnapshot'
   | 'trackingCode'
 > & {
-  items: Array<Pick<OrderItem, 'productNameSnapshot' | 'variantNameSnapshot' | 'skuSnapshot' | 'quantity' | 'unitPrice' | 'total'>>;
+  items: Array<
+    Pick<
+      OrderItem,
+      | 'productNameSnapshot'
+      | 'variantNameSnapshot'
+      | 'skuSnapshot'
+      | 'quantity'
+      | 'unitPrice'
+      | 'total'
+    >
+  >;
   payment?: Pick<Payment, 'method' | 'installments' | 'status'>;
 };
 

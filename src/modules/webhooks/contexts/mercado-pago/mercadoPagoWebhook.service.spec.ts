@@ -1,14 +1,24 @@
 import { createHmac } from 'node:crypto';
-import { BadRequestException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MercadoPagoWebhookService } from './mercadoPagoWebhook.service';
 
 const nowSeconds = 1_700_000_000;
 const webhookSecret = 'webhook-secret';
 
-function signature(paymentId = 'mp-1', requestId = 'request-1', timestamp = nowSeconds) {
+function signature(
+  paymentId = 'mp-1',
+  requestId = 'request-1',
+  timestamp = nowSeconds,
+) {
   const manifest = `id:${paymentId};request-id:${requestId};ts:${timestamp};`;
-  const hash = createHmac('sha256', webhookSecret).update(manifest).digest('hex');
+  const hash = createHmac('sha256', webhookSecret)
+    .update(manifest)
+    .digest('hex');
   return `ts=${timestamp},v1=${hash}`;
 }
 
@@ -51,8 +61,12 @@ function makeService(overrides: Record<string, unknown> = {}) {
   const paymentRepository = {
     findByProviderPaymentId: vi.fn().mockResolvedValue(payment),
     findByProviderOrderId: vi.fn(),
-    updateProviderPayment: vi.fn().mockResolvedValue({ ...payment, status: 'PAID' }),
-    updateFromWebhook: vi.fn().mockResolvedValue({ ...payment, status: 'PAID' }),
+    updateProviderPayment: vi
+      .fn()
+      .mockResolvedValue({ ...payment, status: 'PAID' }),
+    updateFromWebhook: vi
+      .fn()
+      .mockResolvedValue({ ...payment, status: 'PAID' }),
   };
   const webhookEventRepository = {
     claim: vi.fn().mockResolvedValue({ claimed: true, event: claimedEvent }),
@@ -103,12 +117,14 @@ describe('MercadoPagoWebhookService', () => {
     vi.setSystemTime(new Date(nowSeconds * 1000));
     const mocks = makeService();
 
-    await expect(mocks.service.execute({
-      signature: 'ts=1700000000,v1=invalid',
-      requestId: 'request-1',
-      paymentId: 'mp-1',
-      type: 'payment',
-    })).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(
+      mocks.service.execute({
+        signature: 'ts=1700000000,v1=invalid',
+        requestId: 'request-1',
+        paymentId: 'mp-1',
+        type: 'payment',
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
 
     expect(mocks.webhookEventRepository.claim).not.toHaveBeenCalled();
   });
@@ -121,12 +137,14 @@ describe('MercadoPagoWebhookService', () => {
       event: { id: 'event-1', status: 'PROCESSED' },
     });
 
-    await expect(mocks.service.execute({
-      signature: signature(),
-      requestId: 'request-1',
-      paymentId: 'mp-1',
-      type: 'payment',
-    })).resolves.toEqual({ received: true, duplicate: true });
+    await expect(
+      mocks.service.execute({
+        signature: signature(),
+        requestId: 'request-1',
+        paymentId: 'mp-1',
+        type: 'payment',
+      }),
+    ).resolves.toEqual({ received: true, duplicate: true });
 
     expect(mocks.paymentProvider.findPayment).not.toHaveBeenCalled();
   });
@@ -135,12 +153,14 @@ describe('MercadoPagoWebhookService', () => {
     vi.setSystemTime(new Date(nowSeconds * 1000));
     const mocks = makeService();
 
-    await expect(mocks.service.execute({
-      signature: signature(),
-      requestId: 'request-1',
-      paymentId: 'mp-1',
-      type: 'payment',
-    })).resolves.toEqual({ received: true });
+    await expect(
+      mocks.service.execute({
+        signature: signature(),
+        requestId: 'request-1',
+        paymentId: 'mp-1',
+        type: 'payment',
+      }),
+    ).resolves.toEqual({ received: true });
 
     expect(mocks.paymentRepository.updateFromWebhook).toHaveBeenCalledWith(
       'payment-1',
@@ -154,7 +174,9 @@ describe('MercadoPagoWebhookService', () => {
       'paid',
       expect.any(Object),
     );
-    expect(mocks.webhookEventRepository.markProcessed).toHaveBeenCalledWith('event-1');
+    expect(mocks.webhookEventRepository.markProcessed).toHaveBeenCalledWith(
+      'event-1',
+    );
   });
 
   it('marks the event as failed when the provider amount does not match the payment', async () => {
@@ -166,12 +188,14 @@ describe('MercadoPagoWebhookService', () => {
       status: 'approved',
     });
 
-    await expect(mocks.service.execute({
-      signature: signature(),
-      requestId: 'request-1',
-      paymentId: 'mp-1',
-      type: 'payment',
-    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      mocks.service.execute({
+        signature: signature(),
+        requestId: 'request-1',
+        paymentId: 'mp-1',
+        type: 'payment',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(mocks.webhookEventRepository.markFailed).toHaveBeenCalledWith(
       'event-1',
@@ -184,58 +208,138 @@ describe('MercadoPagoWebhookService', () => {
     vi.setSystemTime(new Date(nowSeconds * 1000));
     const mocks = makeService();
 
-    await expect(mocks.service.execute({
-      signature: signature(),
-      requestId: 'request-1',
-      paymentId: 'mp-1',
-      type: 'merchant_order',
-    })).resolves.toEqual({ received: true });
+    await expect(
+      mocks.service.execute({
+        signature: signature(),
+        requestId: 'request-1',
+        paymentId: 'mp-1',
+        type: 'merchant_order',
+      }),
+    ).resolves.toEqual({ received: true });
 
     expect(mocks.paymentProvider.findPayment).not.toHaveBeenCalled();
-    expect(mocks.webhookEventRepository.markProcessed).toHaveBeenCalledWith('event-1');
+    expect(mocks.webhookEventRepository.markProcessed).toHaveBeenCalledWith(
+      'event-1',
+    );
   });
 
   it('uses the local order reference when the provider payment id is not registered', async () => {
     vi.setSystemTime(new Date(nowSeconds * 1000));
     const mocks = makeService();
-    mocks.paymentRepository.findByProviderPaymentId.mockResolvedValue(undefined);
+    mocks.paymentRepository.findByProviderPaymentId.mockResolvedValue(
+      undefined,
+    );
     mocks.paymentRepository.findByProviderOrderId.mockResolvedValue({
-      id: 'payment-1', orderId: 'order-1', providerPaymentId: null, amount: '100.00', status: 'PENDING',
+      id: 'payment-1',
+      orderId: 'order-1',
+      providerPaymentId: null,
+      amount: '100.00',
+      status: 'PENDING',
     });
 
-    await expect(mocks.service.execute({ signature: signature(), requestId: 'request-1', paymentId: 'mp-1', type: 'payment' })).resolves.toEqual({ received: true });
-    expect(mocks.paymentRepository.findByProviderOrderId).toHaveBeenCalledWith('order-1');
-    expect(mocks.paymentRepository.updateProviderPayment).toHaveBeenCalledWith('payment-1', 'mp-1', 'PAID');
+    await expect(
+      mocks.service.execute({
+        signature: signature(),
+        requestId: 'request-1',
+        paymentId: 'mp-1',
+        type: 'payment',
+      }),
+    ).resolves.toEqual({ received: true });
+    expect(mocks.paymentRepository.findByProviderOrderId).toHaveBeenCalledWith(
+      'order-1',
+    );
+    expect(mocks.paymentRepository.updateProviderPayment).toHaveBeenCalledWith(
+      'payment-1',
+      'mp-1',
+      'PAID',
+    );
   });
 
   it('marks failed when the payment is not registered locally', async () => {
     vi.setSystemTime(new Date(nowSeconds * 1000));
     const mocks = makeService();
-    mocks.paymentRepository.findByProviderPaymentId.mockResolvedValue(undefined);
-    await expect(mocks.service.execute({ signature: signature(), requestId: 'request-1', paymentId: 'mp-1', type: 'payment' })).rejects.toBeInstanceOf(ServiceUnavailableException);
-    expect(mocks.webhookEventRepository.markFailed).toHaveBeenCalledWith('event-1', 'Payment is not registered locally yet');
+    mocks.paymentRepository.findByProviderPaymentId.mockResolvedValue(
+      undefined,
+    );
+    await expect(
+      mocks.service.execute({
+        signature: signature(),
+        requestId: 'request-1',
+        paymentId: 'mp-1',
+        type: 'payment',
+      }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(mocks.webhookEventRepository.markFailed).toHaveBeenCalledWith(
+      'event-1',
+      'Payment is not registered locally yet',
+    );
   });
 
   it('notifies cancellation and rejects provider identity mismatches', async () => {
     vi.setSystemTime(new Date(nowSeconds * 1000));
     const cancelled = makeService();
-    cancelled.paymentProvider.findPayment.mockResolvedValue({ id: 'mp-1', external_reference: 'order-1', transaction_amount: 100, status: 'cancelled' });
-    cancelled.paymentRepository.updateFromWebhook.mockResolvedValue({ id: 'payment-1', orderId: 'order-1', status: 'CANCELLED' });
-    await expect(cancelled.service.execute({ signature: signature(), requestId: 'request-1', paymentId: 'mp-1', type: 'payment' })).resolves.toEqual({ received: true });
+    cancelled.paymentProvider.findPayment.mockResolvedValue({
+      id: 'mp-1',
+      external_reference: 'order-1',
+      transaction_amount: 100,
+      status: 'cancelled',
+    });
+    cancelled.paymentRepository.updateFromWebhook.mockResolvedValue({
+      id: 'payment-1',
+      orderId: 'order-1',
+      status: 'CANCELLED',
+    });
+    await expect(
+      cancelled.service.execute({
+        signature: signature(),
+        requestId: 'request-1',
+        paymentId: 'mp-1',
+        type: 'payment',
+      }),
+    ).resolves.toEqual({ received: true });
     await Promise.resolve();
-    expect(cancelled.notificationMailer.send).toHaveBeenCalledWith('customer@example.com', 'cancelled', expect.any(Object));
+    expect(cancelled.notificationMailer.send).toHaveBeenCalledWith(
+      'customer@example.com',
+      'cancelled',
+      expect.any(Object),
+    );
 
     const mismatch = makeService();
-    mismatch.paymentProvider.findPayment.mockResolvedValue({ id: 'other-payment', transaction_amount: 100, status: 'approved' });
-    await expect(mismatch.service.execute({ signature: signature(), requestId: 'request-1', paymentId: 'mp-1', type: 'payment' })).rejects.toBeInstanceOf(BadRequestException);
+    mismatch.paymentProvider.findPayment.mockResolvedValue({
+      id: 'other-payment',
+      transaction_amount: 100,
+      status: 'approved',
+    });
+    await expect(
+      mismatch.service.execute({
+        signature: signature(),
+        requestId: 'request-1',
+        paymentId: 'mp-1',
+        type: 'payment',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('rejects malformed and expired signatures', async () => {
     const malformed = makeService();
-    await expect(malformed.service.execute({ signature: 'ts=1700000000', requestId: 'request-1', paymentId: 'mp-1', type: 'payment' })).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(
+      malformed.service.execute({
+        signature: 'ts=1700000000',
+        requestId: 'request-1',
+        paymentId: 'mp-1',
+        type: 'payment',
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
 
     vi.setSystemTime(new Date((nowSeconds + 301) * 1000));
     const expired = makeService();
-    await expect(expired.service.execute({ signature: signature(), requestId: 'request-1', paymentId: 'mp-1', type: 'payment' })).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(
+      expired.service.execute({
+        signature: signature(),
+        requestId: 'request-1',
+        paymentId: 'mp-1',
+        type: 'payment',
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });

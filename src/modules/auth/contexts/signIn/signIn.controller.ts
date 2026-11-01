@@ -1,6 +1,14 @@
-
-import { Body, Controller, HttpCode, Post, UnauthorizedException } from '@nestjs/common';
-import { Public, SignInService as NestSignInService } from '@nestjs/authentication';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Post,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  Public,
+  SignInService as NestSignInService,
+} from '@nestjs/authentication';
 import { signInSchema, type SignInDto } from './signIn.schema';
 import { SignInService } from './signIn.service';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -11,21 +19,23 @@ import { minutes, Throttle } from '@nestjs/throttler';
 @Public()
 @Controller()
 export class SignInController {
-    constructor(
-        private readonly service: SignInService,
-        private readonly signInService: NestSignInService,
-    ) { }
+  constructor(
+    private readonly service: SignInService,
+    private readonly signInService: NestSignInService,
+  ) {}
 
-    @Post('sign-in')
-    @ApiOperation({ summary: "Login" })
-    @HttpCode(200)
-    @Throttle({ default: { limit: 5, ttl: minutes(10) } })
-    async signIn(@Body({ schema: signInSchema }) body: SignInDto) {
-        const user = await this.service.execute(body.email, body.password);
-        if (!user) {
-            throw new UnauthorizedException('Invalid email or password');
-        }
-        const { session } = await this.signInService.signIn(user.id, { method: 'password' });
-        return { mfaRequired: session.mfa === 'pending' };
+  @Post('sign-in')
+  @ApiOperation({ summary: 'Login' })
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: minutes(10) } })
+  async signIn(@Body({ schema: signInSchema }) body: SignInDto) {
+    const user = await this.service.execute(body.email, body.password);
+    if (!user) {
+      throw new UnauthorizedException('Invalid email or password');
     }
+    const { session } = await this.signInService.signIn(user.id, {
+      method: 'password',
+    });
+    return { mfaRequired: session.mfa === 'pending' };
+  }
 }

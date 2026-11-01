@@ -35,6 +35,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { NotificationsModule } from '@modules/notifications/notifications.module';
 import { SentryModule } from '@sentry/nestjs/setup';
 import { CepModule } from '@modules/cep/cep.module';
+import { ThemeModule } from '@modules/themes/theme.module';
 
 @Module({
   imports: [
@@ -56,11 +57,12 @@ import { CepModule } from '@modules/cep/cep.module';
         from: configService.getOrThrow<string>('MAIL_FROM'),
         transport:
           configService.getOrThrow<string>('NODE_ENV') ===
-            EnviromentStage.DEVELOPMENT || configService.getOrThrow('NODE_ENV') === EnviromentStage.TEST
+            EnviromentStage.DEVELOPMENT ||
+          configService.getOrThrow('NODE_ENV') === EnviromentStage.TEST
             ? new LogMailTransport()
             : new ResendTransport({
-              apiKey: configService.getOrThrow<string>('RESEND_API_KEY'),
-            }),
+                apiKey: configService.getOrThrow<string>('RESEND_API_KEY'),
+              }),
         templates: new FileTemplateEngine({
           dir: join(process.cwd(), 'src/shared/mail/templates'),
           layout: 'layout',
@@ -84,6 +86,7 @@ import { CepModule } from '@modules/cep/cep.module';
     AuthorizationModule.forRoot(),
     AuthModule,
     CategoryModule,
+    ThemeModule,
     ProductModule,
     UsersModule,
     OrdersModule,
@@ -97,6 +100,7 @@ import { CepModule } from '@modules/cep/cep.module';
     RouterModule.register([
       { path: 'auth', module: AuthModule },
       { path: 'categories', module: CategoryModule },
+      { path: 'themes', module: ThemeModule },
       { path: 'products', module: ProductModule },
       { path: 'users', module: UsersModule },
       { path: 'orders', module: OrdersModule },
@@ -113,4 +117,4 @@ import { CepModule } from '@modules/cep/cep.module';
     { provide: APP_GUARD, useClass: AuthThrottlerGuard },
   ],
 })
-export class AppModule { }
+export class AppModule {}

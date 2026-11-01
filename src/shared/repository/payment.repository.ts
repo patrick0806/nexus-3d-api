@@ -71,10 +71,17 @@ export class PaymentRepository {
     failureReason?: string,
   ) {
     return this.db.transaction(async (tx) => {
-      const [current] = await tx.select().from(payments).where(eq(payments.id, id));
+      const [current] = await tx
+        .select()
+        .from(payments)
+        .where(eq(payments.id, id));
       if (!current) return undefined;
       if (current.status === 'PAID' && status !== 'PAID') return current;
-      if (['FAILED', 'CANCELLED'].includes(current.status) && ['PENDING', 'PROCESSING'].includes(status)) return current;
+      if (
+        ['FAILED', 'CANCELLED'].includes(current.status) &&
+        ['PENDING', 'PROCESSING'].includes(status)
+      )
+        return current;
 
       const [payment] = await tx
         .update(payments)
@@ -97,7 +104,14 @@ export class PaymentRepository {
           })
           .where(eq(orders.id, orderId));
       } else if (status === 'FAILED' || status === 'CANCELLED') {
-        await tx.update(orders).set({ status: 'CANCELLED', paymentStatus: status, updatedAt: new Date() }).where(eq(orders.id, orderId));
+        await tx
+          .update(orders)
+          .set({
+            status: 'CANCELLED',
+            paymentStatus: status,
+            updatedAt: new Date(),
+          })
+          .where(eq(orders.id, orderId));
       }
       return payment;
     });
@@ -105,8 +119,22 @@ export class PaymentRepository {
 
   async markCreationFailed(paymentId: string, orderId: string, reason: string) {
     return this.db.transaction(async (tx) => {
-      await tx.update(payments).set({ status: 'FAILED', failureReason: reason.slice(0, 1000), updatedAt: new Date() }).where(eq(payments.id, paymentId));
-      await tx.update(orders).set({ status: 'CANCELLED', paymentStatus: 'FAILED', updatedAt: new Date() }).where(eq(orders.id, orderId));
+      await tx
+        .update(payments)
+        .set({
+          status: 'FAILED',
+          failureReason: reason.slice(0, 1000),
+          updatedAt: new Date(),
+        })
+        .where(eq(payments.id, paymentId));
+      await tx
+        .update(orders)
+        .set({
+          status: 'CANCELLED',
+          paymentStatus: 'FAILED',
+          updatedAt: new Date(),
+        })
+        .where(eq(orders.id, orderId));
     });
   }
 }
