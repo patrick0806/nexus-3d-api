@@ -22,11 +22,13 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:runtime": "node scripts/migrate.mjs",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:pull": "drizzle-kit pull",
     "db:export": "drizzle-kit export",
-    "db:seed": "node scripts/seed.mjs"
+    "db:seed": "node scripts/seed.mjs",
+    "db:create-admin": "node scripts/create-admin.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",
@@ -50,6 +52,7 @@
     "@scalar/nestjs-api-reference": "^1.2.29",
     "@sentry/nestjs": "^11.9.0",
     "date-fns": "^4.4.0",
+    "dotenv": "^18.0.8",
     "drizzle-orm": "1.0.0-rc.4",
     "fastify": "^5.12.7",
     "pg": "^8.23.1",
@@ -69,7 +72,6 @@
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
-    "dotenv": "^18.0.8",
     "drizzle-kit": "1.0.0-rc.4",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",

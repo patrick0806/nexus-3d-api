@@ -67,6 +67,20 @@ $ pnpm run db:seed
 
 O seed é idempotente e cria 5 categorias e 20 produtos 3D, com variantes, categorias e URLs externas de imagens usadas apenas como placeholders de desenvolvimento.
 
+### Criar o primeiro administrador
+
+O primeiro administrador deve ser criado diretamente no banco, antes do primeiro login administrativo. Execute o comando em um terminal interativo; ele solicitará nome, e-mail e senha, sem salvar a senha no servidor:
+
+```bash
+pnpm run db:create-admin
+```
+
+O comando também aceita `ADMIN_NAME`, `ADMIN_EMAIL` e `ADMIN_PASSWORD` quando for necessário executá-lo em CI ou em um ambiente sem terminal interativo. Nesse caso, forneça as três variáveis apenas durante a execução e não as salve na configuração permanente do servidor.
+
+O script é intencionalmente limitado à criação do primeiro admin: se já existir um administrador ou o e-mail informado já estiver cadastrado, ele será interrompido sem alterar dados.
+
+O script cria o usuário ativo, com e-mail verificado e role `ADMIN`. A senha nunca é exibida e é armazenada usando o mesmo formato `scrypt` usado pelo login da API.
+
 ## Deployment
 
 ### GitHub Actions
@@ -97,6 +111,10 @@ The API listens on `0.0.0.0:3005` inside the container. Its base URL is `http://
 The container still requires the environment variables listed in `.env`; the database, mail, AWS and Mercado Pago services are not bundled into the image.
 
 No Coolify, configure o Build Pack como `Dockerfile` para usar a imagem deste projeto. Se utilizar o Railpack, mantenha `NODE_ENV=prod` como variável somente de runtime, não disponível durante o build.
+
+No Coolify, configure o comando de pré-deploy como `node scripts/migrate.mjs` para aplicar as migrations antes de iniciar uma nova versão. Use o comando `node` diretamente, sem `pnpm`, pois o container final roda como usuário não-root e não deve tentar reinstalar ou alterar `node_modules`. O container não executa migrations automaticamente no `CMD`, evitando que múltiplas réplicas tentem migrar simultaneamente.
+
+`DATABASE_URL` precisa usar a URL interna do PostgreSQL do Coolify. Não use `localhost` ou `127.0.0.1`: dentro do container da API esses endereços apontam para a própria API, causando `ECONNREFUSED` em `:5432`. Copie o valor exibido em PostgreSQL → Access → Postgres URL (internal) e disponibilize-o também nas variáveis do serviço da API e no comando de deploy.
 
 For local development, the integration tests remain available separately:
 

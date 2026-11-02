@@ -30,13 +30,11 @@ describe('ProductRepository', () => {
     const product = { id: 'product-1', sku: 'SKU-1' };
     const db = {
       insert: vi.fn().mockReturnValue(mutation([product])),
-      select: vi
-        .fn()
-        .mockReturnValue({
-          from: vi
-            .fn()
-            .mockReturnValue({ where: vi.fn().mockResolvedValue([product]) }),
-        }),
+      select: vi.fn().mockReturnValue({
+        from: vi
+          .fn()
+          .mockReturnValue({ where: vi.fn().mockResolvedValue([product]) }),
+      }),
       update: vi.fn().mockReturnValue(mutation([product])),
       delete: vi
         .fn()
@@ -74,6 +72,7 @@ describe('ProductRepository', () => {
         name: 'shirt',
         status: 'ACTIVE',
         categoryId: 'category-1',
+        themeId: 'theme-1',
       } as never),
     ).resolves.toEqual({
       page: 2,
@@ -88,6 +87,7 @@ describe('ProductRepository', () => {
           name: { ilike: '%shirt%' },
           status: { eq: 'ACTIVE' },
           categories: { id: { eq: 'category-1' } },
+          theme: { id: { eq: 'theme-1' } },
         }),
         limit: 2,
         offset: 2,
