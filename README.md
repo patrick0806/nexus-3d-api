@@ -98,7 +98,9 @@ The container still requires the environment variables listed in `.env`; the dat
 
 No Coolify, configure o Build Pack como `Dockerfile` para usar a imagem deste projeto. Se utilizar o Railpack, mantenha `NODE_ENV=prod` como variável somente de runtime, não disponível durante o build.
 
-No Coolify, configure o comando de pré-deploy como `pnpm run db:migrate:runtime` para aplicar as migrations antes de iniciar uma nova versão. O container não executa migrations automaticamente no `CMD`, evitando que múltiplas réplicas tentem migrar simultaneamente.
+No Coolify, configure o comando de pré-deploy como `node scripts/migrate.mjs` para aplicar as migrations antes de iniciar uma nova versão. Use o comando `node` diretamente, sem `pnpm`, pois o container final roda como usuário não-root e não deve tentar reinstalar ou alterar `node_modules`. O container não executa migrations automaticamente no `CMD`, evitando que múltiplas réplicas tentem migrar simultaneamente.
+
+`DATABASE_URL` precisa usar a URL interna do PostgreSQL do Coolify. Não use `localhost` ou `127.0.0.1`: dentro do container da API esses endereços apontam para a própria API, causando `ECONNREFUSED` em `:5432`. Copie o valor exibido em PostgreSQL → Access → Postgres URL (internal) e disponibilize-o também nas variáveis do serviço da API e no comando de deploy.
 
 For local development, the integration tests remain available separately:
 
