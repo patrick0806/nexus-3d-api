@@ -67,6 +67,20 @@ $ pnpm run db:seed
 
 O seed é idempotente e cria 5 categorias e 20 produtos 3D, com variantes, categorias e URLs externas de imagens usadas apenas como placeholders de desenvolvimento.
 
+### Criar o primeiro administrador
+
+O primeiro administrador deve ser criado diretamente no banco, antes do primeiro login administrativo. Execute o comando em um terminal interativo; ele solicitará nome, e-mail e senha, sem salvar a senha no servidor:
+
+```bash
+pnpm run db:create-admin
+```
+
+O comando também aceita `ADMIN_NAME`, `ADMIN_EMAIL` e `ADMIN_PASSWORD` quando for necessário executá-lo em CI ou em um ambiente sem terminal interativo. Nesse caso, forneça as três variáveis apenas durante a execução e não as salve na configuração permanente do servidor.
+
+O script é intencionalmente limitado à criação do primeiro admin: se já existir um administrador ou o e-mail informado já estiver cadastrado, ele será interrompido sem alterar dados.
+
+O script cria o usuário ativo, com e-mail verificado e role `ADMIN`. A senha nunca é exibida e é armazenada usando o mesmo formato `scrypt` usado pelo login da API.
+
 ## Deployment
 
 ### GitHub Actions
