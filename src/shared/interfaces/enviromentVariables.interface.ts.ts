@@ -60,6 +60,7 @@ export const EnviromentSchema = z.object({
   NODE_ENV: z.enum([
     EnviromentStage.DEVELOPMENT,
     EnviromentStage.PRODUCTION,
+    EnviromentStage.HML,
     EnviromentStage.TEST,
   ]),
   PORT: z.coerce.number().default(3005),
