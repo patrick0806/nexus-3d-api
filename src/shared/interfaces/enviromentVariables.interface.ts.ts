@@ -4,6 +4,7 @@ export enum EnviromentStage {
   DEVELOPMENT = 'dev',
   PRODUCTION = 'prod',
   TEST = 'test',
+  HML = 'hml',
 }
 
 export interface EnviromentVariables {

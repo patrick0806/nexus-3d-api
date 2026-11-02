@@ -98,6 +98,8 @@ The container still requires the environment variables listed in `.env`; the dat
 
 No Coolify, configure o Build Pack como `Dockerfile` para usar a imagem deste projeto. Se utilizar o Railpack, mantenha `NODE_ENV=prod` como variável somente de runtime, não disponível durante o build.
 
+No Coolify, configure o comando de pré-deploy como `pnpm run db:migrate:runtime` para aplicar as migrations antes de iniciar uma nova versão. O container não executa migrations automaticamente no `CMD`, evitando que múltiplas réplicas tentem migrar simultaneamente.
+
 For local development, the integration tests remain available separately:
 
 ```bash

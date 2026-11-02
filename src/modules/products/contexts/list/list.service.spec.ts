@@ -11,7 +11,12 @@ describe('ListProductService', () => {
     await service.execute({ page: 1, pageSize: 10, status: 'ARCHIVED' });
     expect(repository.list).toHaveBeenCalledWith(
       { page: 1, pageSize: 10 },
-      { name: undefined, status: 'ACTIVE', categoryId: undefined },
+      {
+        name: undefined,
+        status: 'ACTIVE',
+        categoryId: undefined,
+        themeId: undefined,
+      },
       'ACTIVE',
     );
   });
@@ -28,10 +33,16 @@ describe('ListProductService', () => {
       name: 'shirt',
       status: 'ARCHIVED',
       categoryId: 'category-1',
+      themeId: 'theme-1',
     });
     expect(repository.list).toHaveBeenCalledWith(
       { page: 1, pageSize: 10 },
-      { name: 'shirt', status: 'ARCHIVED', categoryId: 'category-1' },
+      {
+        name: 'shirt',
+        status: 'ARCHIVED',
+        categoryId: 'category-1',
+        themeId: 'theme-1',
+      },
       undefined,
     );
   });

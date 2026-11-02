@@ -70,6 +70,7 @@ export class ProductRepository {
       name?: string;
       status?: ProductStatusDTO;
       categoryId?: string;
+      themeId?: string;
     } = {},
     variantStatus?: ProductStatusDTO,
   ): Promise<PaginatedResponse<ProductDTO>> {
@@ -77,6 +78,7 @@ export class ProductRepository {
     if (filters.name)
       conditions.push(ilike(products.name, `%${filters.name}%`));
     if (filters.status) conditions.push(eq(products.status, filters.status));
+    if (filters.themeId) conditions.push(eq(products.themeId, filters.themeId));
 
     const where = conditions.length ? and(...conditions) : undefined;
     const { page, pageSize } = pagination;
@@ -87,6 +89,7 @@ export class ProductRepository {
       categories: filters.categoryId
         ? { id: { eq: filters.categoryId } }
         : undefined,
+      theme: filters.themeId ? { id: { eq: filters.themeId } } : undefined,
     };
     const totalRowsQuery = filters.categoryId
       ? this.db

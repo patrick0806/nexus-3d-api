@@ -19,6 +19,7 @@ export class ListProductService {
     name,
     status,
     categoryId,
+    themeId,
   }: ListProductRequestDTO): Promise<PaginatedResponse<ProductDTO>> {
     const isAdmin = this.authContext?.user?.role === UserRole.ADMIN;
     if (!isAdmin) {
@@ -27,7 +28,7 @@ export class ListProductService {
 
     return this.repository.list(
       { page, pageSize },
-      { name, status, categoryId },
+      { name, status, categoryId, themeId },
       isAdmin ? undefined : 'ACTIVE',
     );
   }
