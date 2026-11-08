@@ -78,6 +78,16 @@ import { ThemeModule } from '@modules/themes/theme.module';
         absoluteTtl: '7d',
         idleTtl: '3d',
       },
+      mfa: {
+        encryption: {
+          keys: [process.env.MFA_ENCRYPTION_KEY!],
+        },
+        issuer: 'Nexus 3D',
+        pendingTtl: '10m',
+        maxAttempts: 5,
+        lockoutWindow: '15m',
+        recoveryCodes: 10,
+      },
       emailVerification: {
         url: process.env.APP_URL + '/verificar-email',
       },

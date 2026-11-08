@@ -12,6 +12,9 @@ import { PasswordForgotController } from './contexts/passwordForgot/passwordForg
 import { PasswordResetController } from './contexts/passwordReset/passwordReset.controller';
 import { PasswordResetMailer } from '@shared/mail/passwordResetEmail.mailer';
 import { SignoutController } from './contexts/signout/signout.controller';
+import { AdminMfaController } from './contexts/mfa/admin-mfa.controller';
+import { MfaVerificationController } from './contexts/mfa/mfa-verification.controller';
+import { AdminPolicy } from '@shared/polices';
 @Module({
   imports: [],
   controllers: [
@@ -22,6 +25,8 @@ import { SignoutController } from './contexts/signout/signout.controller';
     PasswordForgotController,
     PasswordResetController,
     SignoutController,
+    AdminMfaController,
+    MfaVerificationController,
   ],
   providers: [
     SessionAuth,
@@ -30,6 +35,7 @@ import { SignoutController } from './contexts/signout/signout.controller';
     PasswordResetMailer,
     SignInService,
     SignUpService,
+    AdminPolicy,
   ],
 })
 export class AuthModule {}
