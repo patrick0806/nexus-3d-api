@@ -19,6 +19,17 @@ export class PasswordResetMail implements Mailable<PasswordResetLink> {
 }
 
 @Injectable()
+export class AdminInvitationMail implements Mailable<PasswordResetLink> {
+  render({ url }: PasswordResetLink) {
+    return {
+      subject: 'Complete your administrator account',
+      template: 'admin-invitation',
+      context: { url },
+    };
+  }
+}
+
+@Injectable()
 export class PasswordResetMailer extends PasswordResetHandler {
   constructor(
     private readonly usersRepository: UsersRepository,
@@ -41,7 +52,11 @@ export class PasswordResetMailer extends PasswordResetHandler {
   }
 
   async send(link: PasswordResetLink) {
-    await this.mailer.send(PasswordResetMail, { to: link.email, data: link });
+    const user = await this.usersRepository.findById(link.userId);
+    await this.mailer.send(
+      user?.role === 'ADMIN' ? AdminInvitationMail : PasswordResetMail,
+      { to: link.email, data: link },
+    );
   }
 
   updatePassword(userId: string, passwordHash: string) {

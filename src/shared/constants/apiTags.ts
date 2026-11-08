@@ -4,6 +4,7 @@ export const API_TAGS = {
   CATEGORIES: 'Categories',
   THEMES: 'Themes',
   USERS: 'Users',
+  ADMINS: 'Admins',
   PRODUCTS: 'Products',
   ORDERS: 'Orders',
   SHIPPING: 'Shipping',

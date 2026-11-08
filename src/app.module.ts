@@ -36,6 +36,7 @@ import { NotificationsModule } from '@modules/notifications/notifications.module
 import { SentryModule } from '@sentry/nestjs/setup';
 import { CepModule } from '@modules/cep/cep.module';
 import { ThemeModule } from '@modules/themes/theme.module';
+import { AdminModule } from '@modules/admin/admin.module';
 
 @Module({
   imports: [
@@ -97,6 +98,7 @@ import { ThemeModule } from '@modules/themes/theme.module';
     AuthModule,
     CategoryModule,
     ThemeModule,
+    AdminModule,
     ProductModule,
     UsersModule,
     OrdersModule,
@@ -118,6 +120,7 @@ import { ThemeModule } from '@modules/themes/theme.module';
       { path: 'coupons', module: CouponsModule },
       { path: 'metrics', module: MetricsModule },
       { path: 'cep', module: CepModule },
+      { path: 'admins', module: AdminModule },
     ]),
   ],
   controllers: [],
