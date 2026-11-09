@@ -13,6 +13,7 @@ export interface EnviromentVariables {
   JWT_SECRET: string;
   JWT_EXPIRATION: string;
   REFRESH_TOKEN_EXPIRATION: string;
+  MFA_ENCRYPTION_KEY: string;
   DATABASE_URL: string;
   DATABASE_HOST: string;
   DATABASE_PORT: number;
@@ -67,6 +68,7 @@ export const EnviromentSchema = z.object({
   JWT_SECRET: z.string().min(6).max(100),
   JWT_EXPIRATION: z.string().default('15m'),
   REFRESH_TOKEN_EXPIRATION: z.string().default('7d'),
+  MFA_ENCRYPTION_KEY: z.string().min(32),
   DATABASE_URL: z.string().min(10).max(400),
   DATABASE_HOST: z.string().min(2).max(100),
   DATABASE_PORT: z.coerce.number().min(1).max(65535).default(5432),

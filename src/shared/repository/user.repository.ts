@@ -64,6 +64,21 @@ export class UsersRepository {
       .where(eq(users.id, id));
   }
 
+  async delete(id: string): Promise<User | null> {
+    const [user] = await this.db
+      .delete(users)
+      .where(eq(users.id, id))
+      .returning();
+    return user ?? null;
+  }
+
+  async countActiveAdmins(): Promise<number> {
+    return this.db.$count(
+      users,
+      and(eq(users.role, UserRole.ADMIN), eq(users.isActive, true)),
+    );
+  }
+
   async updateEmail(id: string, email: string): Promise<User | null> {
     const [user] = await this.db
       .update(users)

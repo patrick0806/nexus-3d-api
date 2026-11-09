@@ -36,6 +36,7 @@ import { NotificationsModule } from '@modules/notifications/notifications.module
 import { SentryModule } from '@sentry/nestjs/setup';
 import { CepModule } from '@modules/cep/cep.module';
 import { ThemeModule } from '@modules/themes/theme.module';
+import { AdminModule } from '@modules/admin/admin.module';
 
 @Module({
   imports: [
@@ -78,6 +79,16 @@ import { ThemeModule } from '@modules/themes/theme.module';
         absoluteTtl: '7d',
         idleTtl: '3d',
       },
+      mfa: {
+        encryption: {
+          keys: [process.env.MFA_ENCRYPTION_KEY!],
+        },
+        issuer: 'Nexus 3D',
+        pendingTtl: '10m',
+        maxAttempts: 5,
+        lockoutWindow: '15m',
+        recoveryCodes: 10,
+      },
       emailVerification: {
         url: process.env.APP_URL + '/verificar-email',
       },
@@ -87,6 +98,7 @@ import { ThemeModule } from '@modules/themes/theme.module';
     AuthModule,
     CategoryModule,
     ThemeModule,
+    AdminModule,
     ProductModule,
     UsersModule,
     OrdersModule,
@@ -108,6 +120,7 @@ import { ThemeModule } from '@modules/themes/theme.module';
       { path: 'coupons', module: CouponsModule },
       { path: 'metrics', module: MetricsModule },
       { path: 'cep', module: CepModule },
+      { path: 'admins', module: AdminModule },
     ]),
   ],
   controllers: [],

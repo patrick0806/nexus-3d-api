@@ -7,8 +7,10 @@ import {
 } from '@nestjs/common';
 import {
   Public,
+  MfaService,
   SignInService as NestSignInService,
 } from '@nestjs/authentication';
+import { UserRole } from '@config/database/schema';
 import { signInSchema, type SignInDto } from './signIn.schema';
 import { SignInService } from './signIn.service';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -22,6 +24,7 @@ export class SignInController {
   constructor(
     private readonly service: SignInService,
     private readonly signInService: NestSignInService,
+    private readonly mfaService: MfaService,
   ) {}
 
   @Post('sign-in')
@@ -36,6 +39,13 @@ export class SignInController {
     const { session } = await this.signInService.signIn(user.id, {
       method: 'password',
     });
-    return { mfaRequired: session.mfa === 'pending' };
+    const mfaSetupRequired =
+      user.role === UserRole.ADMIN &&
+      !(await this.mfaService.isEnrolled(user.id));
+
+    return {
+      mfaRequired: session.mfa === 'pending',
+      mfaSetupRequired,
+    };
   }
 }
